@@ -24,7 +24,14 @@ const config = {
   bossRewardMultiplier: 5,
   bossAttackFactor: 0.7,
   attackSpeedGrowth: 0.95,
-  minAttackInterval: 300
+  minAttackInterval: 300,
+  bossName: "Boss",
+  enemyName: "Enemy",
+  rewardGrowth: 1.1,
+  enemyXp: 10,
+  bossXpMultiplier: 1.5,
+  baseXpToLevel: 50,
+  xpGrowth: 1.3,
 };
 const state = {
   enemyNumber: 1,
@@ -33,15 +40,16 @@ const state = {
   enemyMaxHp: config.baseHP,
   enemyDmg: config.enemyBaseDmg,
   heroHp: config.heroBaseHp,
-  heroMaxHp: config.heroBaseHp,
   isCoolingDown: false,
   isDefeated: false,
   dontShowAgain: false,
   currency: 0,
-  heroDmg: config.dmg,
   levels: { dmg: 0, hp: 0, reduction: 0 },
   attackInterval: config.enemyCooldownTime,
   attackTimer: null,
+  xp: 0,
+  level: 1,
+  skillPoints: 0,
 };
 const ui = {
   clickReceiver: document.querySelector(".arena"),
@@ -60,22 +68,23 @@ const ui = {
   dmgUpgrade: document.querySelector(".dmg-upgrade"),
   hpUpgrade: document.querySelector(".hp-upgrade"),
   reductionUpgrade: document.querySelector(".reduction-upgrade"),
+  enemyName: document.querySelector(".enemy-name"),
+  levelText: document.querySelector(".level"),
+  xpFill: document.querySelector(".xp-fill"),
+  xpNumber: document.querySelector(".xp-number"),
 };
 const maxReductionLevel = config.reductionCap / config.reductionStep;
+
 const upgrades = {
   dmg: {
     baseCost: config.dmgBaseUpgradeCost,
     maxLevel: Infinity,
-    apply() {
-      state.heroDmg = state.heroDmg + config.dmgUpgradeBonus;
-    },
+    apply() {},
   },
   hp: {
     baseCost: config.hpBaseUpgradeCost,
     maxLevel: Infinity,
-    apply() {
-      state.heroMaxHp = state.heroMaxHp + config.hpUpgradeBonus;
-    },
+    apply() {},
   },
   reduction: {
     baseCost: config.reductionBaseUpgradeCost,
@@ -96,23 +105,30 @@ updateStage();
 updateHeroHp();
 updateCurrency();
 updateShop(); 
+updateXp();
 
 ui.clickReceiver.addEventListener("click", () => {
+  const dmg = getHeroDmg();
   if (state.isCoolingDown || state.isDefeated) {
     return;
   }
   ui.hero.classList.add("hero-attack-animation");
   ui.enemy.classList.add("enemy-hit");
-  state.enemyHp = state.enemyHp - state.heroDmg;
+  state.enemyHp = state.enemyHp - dmg;
   state.enemyHp = Math.max(0, state.enemyHp);
-  showDmg(state.heroDmg);
+  
+  showDmg(dmg);
   updateHpStatus();
 
   if (state.enemyHp <= 0) {
     ui.enemy.classList.add("enemy-defeated");
     state.isCoolingDown = true;
-    state.currency = state.currency + calcReward(isBoss(state.enemyNumber));
+    const boss = isBoss(state.enemyNumber);
+    state.xp = state.xp + calcXpReward(boss, state.stage)
+    state.currency = state.currency + calcReward(boss, state.stage);
     updateCurrency();
+    checkLeveLUp();
+    updateXp();
     updateShop();
 
     setTimeout(() => {
@@ -156,16 +172,18 @@ function updateHpStatus() {
   drawBar(ui.hpStatus, ui.hpNumber, state.enemyHp, state.enemyMaxHp);
 }
 function updateHeroHp() {
-  drawBar(ui.heroHpStatus, ui.heroHpNumber, state.heroHp, state.heroMaxHp);
+  const maxHp = getHeroMaxHp()
+  drawBar(ui.heroHpStatus, ui.heroHpNumber, state.heroHp, maxHp);
 }
 function nextEnemy() {
+  const maxHp = getHeroMaxHp()
   ui.enemy.classList.remove("enemy-defeated");
   state.enemyNumber = state.enemyNumber + 1;
   
   if (state.enemyNumber > config.maxEnemyWave) {
     state.enemyNumber = 1;
     state.stage++;
-    state.heroHp = state.heroMaxHp;
+    state.heroHp = maxHp;
     updateHeroHp();
   }
   setupEnemy();
@@ -198,6 +216,19 @@ function calcEnemyMaxHp(stage, boss) {
   return Math.floor(base);
 }
 
+function calcXpToNext(level) {
+  const base = Math.floor(config.baseXpToLevel * Math.pow(config.xpGrowth, level - 1));
+  return base;
+}
+
+function checkLeveLUp() {
+  while(state.xp >= calcXpToNext(state.level)) {
+    state.xp = state.xp - calcXpToNext(state.level);
+    state.level = state.level + 1;
+    state.skillPoints = state.skillPoints + 1;
+  }
+}
+
 function calcEnemyDmg(stage, boss) {
   const base = roundTo2(config.enemyBaseDmg * Math.pow(config.enemyGrowthDmg, stage - 1),);
   if (boss) {
@@ -206,11 +237,20 @@ function calcEnemyDmg(stage, boss) {
   return base;
 }
 
-function calcReward(boss) {
+function calcReward(boss, stage) {
+  const base = config.enemyReward * Math.pow(config.rewardGrowth, stage -1);
   if (boss) {
-    return config.enemyReward * config.bossRewardMultiplier;
+    return Math.floor(base * config.bossRewardMultiplier);
   }
-  return config.enemyReward;
+  return Math.floor(base);
+}
+
+function calcXpReward(boss, stage) {
+  const base = config.enemyXp * Math.pow(config.rewardGrowth, stage - 1);
+  if(boss){
+    return Math.floor(base * config.bossXpMultiplier);
+  }
+  return Math.floor(base)
 }
 
 function calcAttackInterval(stage, boss) {
@@ -274,9 +314,10 @@ function roundTo2(value) {
 }
 
 function resetStage() {
+  const maxHp = getHeroMaxHp()
   state.enemyNumber = 1;
   setupEnemy();
-  state.heroHp = state.heroMaxHp;
+  state.heroHp = maxHp;
   ui.enemy.classList.remove("enemy-hit");
   ui.enemy.classList.remove("enemy-defeated");
   updateHeroHp();
@@ -300,11 +341,18 @@ function updateCurrency() {
   ui.currencyText.textContent = "Geo-Points: " + state.currency;
 }
 
+function updateXp() {
+  ui.levelText.textContent = "Poziom: " + state.level + " GeoSkill: " + state.skillPoints;
+  drawBar(ui.xpFill, ui.xpNumber, state.xp, calcXpToNext(state.level));
+}
+
 function calcUpgradeCost(baseCost, level) {
   return Math.floor(baseCost * Math.pow(config.costGrowth, level));
 }
 
 function updateShop() {
+  const dmg = getHeroDmg();
+  const maxHp = getHeroMaxHp()
   const dmgCost = calcUpgradeCost(config.dmgBaseUpgradeCost, state.levels.dmg);
   const hpCost = calcUpgradeCost(config.hpBaseUpgradeCost, state.levels.hp);
   ui.dmgUpgrade.disabled = state.currency < dmgCost;
@@ -314,7 +362,7 @@ function updateShop() {
     " Koszt: " +
     dmgCost +
     " DMG: " +
-    state.heroDmg;
+    dmg;
   ui.hpUpgrade.disabled = state.currency < hpCost;
   ui.hpUpgrade.textContent =
     "Bonus: " +
@@ -322,7 +370,7 @@ function updateShop() {
     " Koszt: " +
     hpCost +
     " MaxHP: " +
-    state.heroMaxHp;
+    maxHp;
   updateReductionButton();
 }
 
@@ -331,6 +379,14 @@ function getReduction() {
     state.levels.reduction * config.reductionStep,
     config.reductionCap,
   );
+}
+
+function getHeroDmg() {
+  return config.dmg + state.levels.dmg * config.dmgUpgradeBonus
+}
+
+function getHeroMaxHp() {
+  return config.heroBaseHp + state.levels.hp * config.hpUpgradeBonus
 }
 
 function updateReductionButton() {
@@ -364,7 +420,6 @@ function buyUpgrade(name) {
 
   state.currency = state.currency - cost;
   state.levels[name] = level + 1;
-  upgrade.apply();
 
   updateCurrency();
   updateShop();
@@ -377,9 +432,12 @@ function pickRandom(list) {
 
 function applyEnemyLook(boss) {
   ui.enemy.className = "enemy";
+  ui.enemyName.textContent = config.enemyName;
   if(boss) {
     ui.enemy.classList.add(pickRandom(bossLooks.colors));
     ui.enemy.classList.add(pickRandom(bossLooks.shapes));
-    ui.enemy.classList.add(pickRandom(bossLooks.scales))
+    ui.enemy.classList.add(pickRandom(bossLooks.scales));
+    ui.enemyName.textContent = config.bossName
   }
+  ui.enemyName.classList.toggle("boss-name", boss)
 }

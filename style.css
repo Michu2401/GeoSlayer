@@ -28,6 +28,22 @@
   font-size: 18px;
   margin: 0;
 }
+
+.level-box {
+  height: 45px;
+  background-color: #9ecef7;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.level {
+  color: white;
+  font-weight: 400;
+  font-size: 16px;
+  margin: 0;
+}
 body {
   background-color: #092f51;
   margin: 0;
@@ -86,9 +102,9 @@ body {
 .boss-shape-circle { border-radius: 50%;}
 .boss-shape-triangle { clip-path: polygon(50% 0%, 0% 100%, 100% 100%); }
 
-.boss-scale-1 { transform: scale(1.2);}
-.boss-scale-2 { transform: scale(1.4);}
-.boss-scale-3 { transform: scale(1.6);}
+.boss-scale-1 { scale: 1.2;}
+.boss-scale-2 { scale: 1.4;}
+.boss-scale-3 { scale: 1.6;}
 
 .enemy-hit {
   animation: enemy-hit 0.2s ease-out;
@@ -121,7 +137,7 @@ body {
   color: white;
   font-weight: 600;
   text-transform: uppercase;
-  margin-bottom: 30px;
+  margin-bottom: 36px;
 }
 
 .hp-bar {
@@ -148,6 +164,41 @@ body {
   position: absolute;
   width: 100%;
   text-align: center;
+}
+
+.level-panel {
+  width: 250px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.xp-bar {
+  width: 100%;
+  height: 16px;
+  box-sizing: border-box;
+  background-color: black;
+  border: 1px solid black;
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+.xp-fill {
+  width: 0%;
+  height: 100%;
+  background-color: #03c300;
+}
+
+.xp-number {
+  position: absolute;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  color: white;
+  font-weight: bold;
+  font-size: 12px;
+  line-height: 1;
 }
 
 .hero {
@@ -261,7 +312,7 @@ body {
   margin-top: 60px;
 }
 
-.komunikat-box button {
+.komunikat-box button { 
   width: 160px;
   height: 40px;
   border: 1px solid hsl(0, 0%, 60%);
@@ -304,4 +355,12 @@ body {
 
 .upgrade-button:disabled {
   background-color: #147494;
+}
+
+.boss-name {
+  color: red;
+  font-weight: bold;
+  text-transform: uppercase;
+  margin-bottom: 36px;
+  letter-spacing: 4px;
 }
