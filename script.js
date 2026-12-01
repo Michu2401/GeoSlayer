@@ -32,6 +32,11 @@ const config = {
   bossXpMultiplier: 1.5,
   baseXpToLevel: 50,
   xpGrowth: 1.3,
+  skillReductionStep: 0.5,
+  skillReductionCap: 10,
+  skillMultiplier: 1.05,
+  skillBoostedMultiplier: 1.06,
+  skillCostEvery: 3,
 };
 const state = {
   enemyNumber: 1,
@@ -50,6 +55,7 @@ const state = {
   xp: 0,
   level: 1,
   skillPoints: 0,
+  skills: { dmg: 0, hp: 0, reduction: 0 },
 };
 const ui = {
   clickReceiver: document.querySelector(".arena"),
@@ -72,31 +78,50 @@ const ui = {
   levelText: document.querySelector(".level"),
   xpFill: document.querySelector(".xp-fill"),
   xpNumber: document.querySelector(".xp-number"),
+  skillToggle: document.querySelector(".skill-toggle"),
+  skillPanel: document.querySelector(".skill-panel"),
+  skillClose: document.querySelector(".skill-panel .panel-close"),
+  skillPoints: document.querySelector(".skill-points"),
+  skillNextName: document.querySelector(".skill-next-name"),
+  skillNextCost: document.querySelector(".skill-next-cost"),
+  skillBuy: document.querySelector(".skill-buy"),
+  skillStatDmg: document.querySelector(".skill-stat-dmg"),
+  skillStatHp: document.querySelector(".skill-stat-hp"),
+  skillStatReduction: document.querySelector(".skill-stat-reduction"),
+  skillNodes: {
+    dmg: document.querySelector(".skill-node-dmg"),
+    hp: document.querySelector(".skill-node-hp"),
+    reduction: document.querySelector(".skill-node-reduction"),
+  },
 };
 const maxReductionLevel = config.reductionCap / config.reductionStep;
+const maxSkillReduction = config.skillReductionCap / config.skillReductionStep;
+const skillNames = {
+  dmg: "Obrażenia",
+  hp: "Maksymalne HP",
+  reduction: "Redukcja obrażeń",
+};
+const skillOrder = ["dmg", "hp", "reduction"];
 
 const upgrades = {
   dmg: {
     baseCost: config.dmgBaseUpgradeCost,
     maxLevel: Infinity,
-    apply() {},
   },
   hp: {
     baseCost: config.hpBaseUpgradeCost,
     maxLevel: Infinity,
-    apply() {},
   },
   reduction: {
     baseCost: config.reductionBaseUpgradeCost,
     maxLevel: maxReductionLevel,
-    apply() {},
   },
-}
+};
 const bossLooks = {
-  colors: ["boss-color-1","boss-color-2","boss-color-3"],
-  shapes: ["boss-shape-square","boss-shape-circle","boss-shape-triangle"],
-  scales: ["boss-scale-1","boss-scale-2","boss-scale-3"]
-}
+  colors: ["boss-color-1", "boss-color-2", "boss-color-3"],
+  shapes: ["boss-shape-square", "boss-shape-circle", "boss-shape-triangle"],
+  scales: ["boss-scale-1", "boss-scale-2", "boss-scale-3"],
+};
 // Start Gry
 setupEnemy();
 updateHpStatus();
@@ -104,19 +129,19 @@ updateWaveNumber();
 updateStage();
 updateHeroHp();
 updateCurrency();
-updateShop(); 
+updateShop();
 updateXp();
 
 ui.clickReceiver.addEventListener("click", () => {
-  const dmg = getHeroDmg();
   if (state.isCoolingDown || state.isDefeated) {
     return;
   }
+  const dmg = getHeroDmg();
   ui.hero.classList.add("hero-attack-animation");
   ui.enemy.classList.add("enemy-hit");
   state.enemyHp = state.enemyHp - dmg;
   state.enemyHp = Math.max(0, state.enemyHp);
-  
+
   showDmg(dmg);
   updateHpStatus();
 
@@ -124,10 +149,10 @@ ui.clickReceiver.addEventListener("click", () => {
     ui.enemy.classList.add("enemy-defeated");
     state.isCoolingDown = true;
     const boss = isBoss(state.enemyNumber);
-    state.xp = state.xp + calcXpReward(boss, state.stage)
+    state.xp = state.xp + calcXpReward(boss, state.stage);
     state.currency = state.currency + calcReward(boss, state.stage);
     updateCurrency();
-    checkLeveLUp();
+    checkLevelUp();
     updateXp();
     updateShop();
 
@@ -167,19 +192,25 @@ ui.okButton.addEventListener("click", () => {
 ui.dmgUpgrade.addEventListener("click", () => buyUpgrade("dmg"));
 ui.hpUpgrade.addEventListener("click", () => buyUpgrade("hp"));
 ui.reductionUpgrade.addEventListener("click", () => buyUpgrade("reduction"));
-
+ui.skillToggle.addEventListener("click", () => {
+  ui.skillPanel.classList.toggle("side-panel-open");
+});
+ui.skillClose.addEventListener("click", () => {
+  ui.skillPanel.classList.remove("side-panel-open");
+});
+ui.skillBuy.addEventListener("click", buySkill);
 function updateHpStatus() {
   drawBar(ui.hpStatus, ui.hpNumber, state.enemyHp, state.enemyMaxHp);
 }
 function updateHeroHp() {
-  const maxHp = getHeroMaxHp()
+  const maxHp = getHeroMaxHp();
   drawBar(ui.heroHpStatus, ui.heroHpNumber, state.heroHp, maxHp);
 }
 function nextEnemy() {
-  const maxHp = getHeroMaxHp()
+  const maxHp = getHeroMaxHp();
   ui.enemy.classList.remove("enemy-defeated");
   state.enemyNumber = state.enemyNumber + 1;
-  
+
   if (state.enemyNumber > config.maxEnemyWave) {
     state.enemyNumber = 1;
     state.stage++;
@@ -205,11 +236,11 @@ function randomBetween(min, max) {
 }
 
 function isBoss(enemyNumber) {
-    return enemyNumber === config.maxEnemyWave
+  return enemyNumber === config.maxEnemyWave;
 }
 
 function calcEnemyMaxHp(stage, boss) {
-  const base =  Math.floor(config.baseHP * Math.pow(config.hpGrowth, stage - 1));
+  const base = Math.floor(config.baseHP * Math.pow(config.hpGrowth, stage - 1));
   if (boss) {
     return Math.floor(base * config.bossHpMultiplier);
   }
@@ -217,12 +248,14 @@ function calcEnemyMaxHp(stage, boss) {
 }
 
 function calcXpToNext(level) {
-  const base = Math.floor(config.baseXpToLevel * Math.pow(config.xpGrowth, level - 1));
+  const base = Math.floor(
+    config.baseXpToLevel * Math.pow(config.xpGrowth, level - 1),
+  );
   return base;
 }
 
-function checkLeveLUp() {
-  while(state.xp >= calcXpToNext(state.level)) {
+function checkLevelUp() {
+  while (state.xp >= calcXpToNext(state.level)) {
     state.xp = state.xp - calcXpToNext(state.level);
     state.level = state.level + 1;
     state.skillPoints = state.skillPoints + 1;
@@ -230,7 +263,9 @@ function checkLeveLUp() {
 }
 
 function calcEnemyDmg(stage, boss) {
-  const base = roundTo2(config.enemyBaseDmg * Math.pow(config.enemyGrowthDmg, stage - 1),);
+  const base = roundTo2(
+    config.enemyBaseDmg * Math.pow(config.enemyGrowthDmg, stage - 1),
+  );
   if (boss) {
     return roundTo2(base * config.bossDmgMultiplier);
   }
@@ -238,7 +273,7 @@ function calcEnemyDmg(stage, boss) {
 }
 
 function calcReward(boss, stage) {
-  const base = config.enemyReward * Math.pow(config.rewardGrowth, stage -1);
+  const base = config.enemyReward * Math.pow(config.rewardGrowth, stage - 1);
   if (boss) {
     return Math.floor(base * config.bossRewardMultiplier);
   }
@@ -247,26 +282,29 @@ function calcReward(boss, stage) {
 
 function calcXpReward(boss, stage) {
   const base = config.enemyXp * Math.pow(config.rewardGrowth, stage - 1);
-  if(boss){
+  if (boss) {
     return Math.floor(base * config.bossXpMultiplier);
   }
-  return Math.floor(base)
+  return Math.floor(base);
 }
 
 function calcAttackInterval(stage, boss) {
   if (boss) {
-    const delay = config.enemyCooldownTime * config.bossAttackFactor * Math.pow(config.attackSpeedGrowth, stage - 1)
+    const delay =
+      config.enemyCooldownTime *
+      config.bossAttackFactor *
+      Math.pow(config.attackSpeedGrowth, stage - 1);
     return Math.round(Math.max(config.minAttackInterval, delay));
   }
-  return config.enemyCooldownTime
+  return config.enemyCooldownTime;
 }
 
 function setupEnemy() {
-  const boss = isBoss(state.enemyNumber)
-  applyEnemyLook(boss)
-  state.enemyMaxHp = calcEnemyMaxHp(state.stage, boss)
-  state.enemyHp = state.enemyMaxHp
-  state.enemyDmg = calcEnemyDmg(state.stage, boss)
+  const boss = isBoss(state.enemyNumber);
+  applyEnemyLook(boss);
+  state.enemyMaxHp = calcEnemyMaxHp(state.stage, boss);
+  state.enemyHp = state.enemyMaxHp;
+  state.enemyDmg = calcEnemyDmg(state.stage, boss);
   state.attackInterval = calcAttackInterval(state.stage, boss);
   restartEnemyAttack();
 }
@@ -314,7 +352,7 @@ function roundTo2(value) {
 }
 
 function resetStage() {
-  const maxHp = getHeroMaxHp()
+  const maxHp = getHeroMaxHp();
   state.enemyNumber = 1;
   setupEnemy();
   state.heroHp = maxHp;
@@ -342,8 +380,10 @@ function updateCurrency() {
 }
 
 function updateXp() {
-  ui.levelText.textContent = "Poziom: " + state.level + " GeoSkill: " + state.skillPoints;
+  ui.levelText.textContent =
+    "Poziom: " + state.level + " GeoSkill: " + state.skillPoints;
   drawBar(ui.xpFill, ui.xpNumber, state.xp, calcXpToNext(state.level));
+  updateSkillPanel();
 }
 
 function calcUpgradeCost(baseCost, level) {
@@ -352,17 +392,12 @@ function calcUpgradeCost(baseCost, level) {
 
 function updateShop() {
   const dmg = getHeroDmg();
-  const maxHp = getHeroMaxHp()
+  const maxHp = getHeroMaxHp();
   const dmgCost = calcUpgradeCost(config.dmgBaseUpgradeCost, state.levels.dmg);
   const hpCost = calcUpgradeCost(config.hpBaseUpgradeCost, state.levels.hp);
   ui.dmgUpgrade.disabled = state.currency < dmgCost;
   ui.dmgUpgrade.textContent =
-    "Bonus: " +
-    config.dmgUpgradeBonus +
-    " Koszt: " +
-    dmgCost +
-    " DMG: " +
-    dmg;
+    "Bonus: " + config.dmgUpgradeBonus + " Koszt: " + dmgCost + " DMG: " + dmg;
   ui.hpUpgrade.disabled = state.currency < hpCost;
   ui.hpUpgrade.textContent =
     "Bonus: " +
@@ -374,19 +409,25 @@ function updateShop() {
   updateReductionButton();
 }
 
-function getReduction() {
+function getShopReduction() {
   return Math.min(
     state.levels.reduction * config.reductionStep,
     config.reductionCap,
   );
 }
 
+function getReduction() {
+  return getShopReduction() + getSkillReduction();
+}
+
 function getHeroDmg() {
-  return config.dmg + state.levels.dmg * config.dmgUpgradeBonus
+  const base = config.dmg + state.levels.dmg * config.dmgUpgradeBonus;
+  return roundTo2(base * getSkillMultiplier(state.skills.dmg));
 }
 
 function getHeroMaxHp() {
-  return config.heroBaseHp + state.levels.hp * config.hpUpgradeBonus
+  const base = config.heroBaseHp + state.levels.hp * config.hpUpgradeBonus;
+  return roundTo2(base * getSkillMultiplier(state.skills.hp));
 }
 
 function updateReductionButton() {
@@ -401,7 +442,7 @@ function updateReductionButton() {
   }
   ui.reductionUpgrade.disabled = state.currency < reductionCost;
   ui.reductionUpgrade.textContent =
-    "Redukcja DMG: " + getReduction() + "% Koszt: " + reductionCost;
+    "Redukcja DMG: " + getShopReduction() + "% Koszt: " + reductionCost;
 }
 
 function buyUpgrade(name) {
@@ -433,11 +474,97 @@ function pickRandom(list) {
 function applyEnemyLook(boss) {
   ui.enemy.className = "enemy";
   ui.enemyName.textContent = config.enemyName;
-  if(boss) {
+  if (boss) {
     ui.enemy.classList.add(pickRandom(bossLooks.colors));
     ui.enemy.classList.add(pickRandom(bossLooks.shapes));
     ui.enemy.classList.add(pickRandom(bossLooks.scales));
-    ui.enemyName.textContent = config.bossName
+    ui.enemyName.textContent = config.bossName;
   }
-  ui.enemyName.classList.toggle("boss-name", boss)
+  ui.enemyName.classList.toggle("boss-name", boss);
+}
+
+function getSkillTotal() {
+  return state.skills.dmg + state.skills.hp + state.skills.reduction;
+}
+
+function calcSkillCost() {
+  return Math.floor(getSkillTotal() / config.skillCostEvery) + 1;
+}
+
+function getNextSkill() {
+  let best = null;
+  for (const name of skillOrder) {
+    if (name === "reduction" && state.skills.reduction >= maxSkillReduction) {
+      continue;
+    }
+    if (best === null || state.skills[name] < state.skills[best]) {
+      best = name;
+    }
+  }
+  return best;
+}
+
+function getSkillMultiplier(count) {
+  const normal = Math.min(count, maxSkillReduction);
+  const boosted = Math.max(0, count - maxSkillReduction);
+  return (
+    Math.pow(config.skillMultiplier, normal) *
+    Math.pow(config.skillBoostedMultiplier, boosted)
+  );
+}
+
+function getSkillReduction() {
+  return Math.min(
+    state.skills.reduction * config.skillReductionStep,
+    config.skillReductionCap,
+  );
+}
+
+function buySkill() {
+  const name = getNextSkill();
+  const cost = calcSkillCost();
+  if (state.skillPoints < cost) {
+    return;
+  }
+  state.skillPoints = state.skillPoints - cost;
+  state.skills[name] = state.skills[name] + 1;
+  updateXp();
+  updateShop();
+  updateHeroHp();
+}
+
+function updateSkillPanel() {
+  const name = getNextSkill();
+  const cost = calcSkillCost();
+
+  ui.skillPoints.textContent = state.skillPoints;
+  ui.skillNextName.textContent = skillNames[name];
+  ui.skillNextCost.textContent = cost;
+  ui.skillBuy.disabled = state.skillPoints < cost;
+
+  ui.skillStatDmg.textContent =
+    "+" + calcSkillBonusPercent(state.skills.dmg) + "% (zakupy: " + state.skills.dmg + ")";
+  ui.skillStatHp.textContent =
+    "+" + calcSkillBonusPercent(state.skills.hp) + "% (zakupy: " + state.skills.hp + ")";
+
+  if (state.skills.reduction >= maxSkillReduction) {
+    ui.skillStatReduction.textContent = getSkillReduction() + "% (MAX)";
+  } else {
+    ui.skillStatReduction.textContent =
+      getSkillReduction() + "% z " + config.skillReductionCap + "%";
+  }
+
+  for (const key of skillOrder) {
+    ui.skillNodes[key].classList.toggle("skill-node-next", key === name);
+  }
+  ui.skillNodes.reduction.classList.toggle(
+    "skill-node-max",
+    state.skills.reduction >= maxSkillReduction,
+  );
+
+  ui.skillToggle.classList.toggle("has-points", state.skillPoints >= cost);
+}
+
+function calcSkillBonusPercent(count) {
+  return roundTo2((getSkillMultiplier(count) - 1) * 100);
 }
