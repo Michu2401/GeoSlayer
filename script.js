@@ -37,6 +37,8 @@ const config = {
   skillMultiplier: 1.05,
   skillBoostedMultiplier: 1.06,
   skillCostEvery: 3,
+  saveKey: "geoslayer-save",
+  saveVersion: 1,
 };
 const state = {
   enemyNumber: 1,
@@ -56,6 +58,7 @@ const state = {
   level: 1,
   skillPoints: 0,
   skills: { dmg: 0, hp: 0, reduction: 0 },
+  isResetting: false,
 };
 const ui = {
   clickReceiver: document.querySelector(".arena"),
@@ -122,6 +125,7 @@ const bossLooks = {
   shapes: ["boss-shape-square", "boss-shape-circle", "boss-shape-triangle"],
   scales: ["boss-scale-1", "boss-scale-2", "boss-scale-3"],
 };
+loadGame();
 // Start Gry
 setupEnemy();
 updateHpStatus();
@@ -155,6 +159,7 @@ ui.clickReceiver.addEventListener("click", () => {
     checkLevelUp();
     updateXp();
     updateShop();
+    saveGame();
 
     setTimeout(() => {
       nextEnemy();
@@ -185,6 +190,7 @@ ui.hero.addEventListener("animationend", (event) => {
 
 ui.okButton.addEventListener("click", () => {
   state.dontShowAgain = ui.check.checked;
+  saveGame();
   ui.komunikat.classList.add("komunikat-hidden");
   respawnHero();
 });
@@ -199,6 +205,12 @@ ui.skillClose.addEventListener("click", () => {
   ui.skillPanel.classList.remove("side-panel-open");
 });
 ui.skillBuy.addEventListener("click", buySkill);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    saveGame();
+  }
+});
+
 function updateHpStatus() {
   drawBar(ui.hpStatus, ui.hpNumber, state.enemyHp, state.enemyMaxHp);
 }
@@ -215,6 +227,7 @@ function nextEnemy() {
     state.enemyNumber = 1;
     state.stage++;
     state.heroHp = maxHp;
+    saveGame();
     updateHeroHp();
   }
   setupEnemy();
@@ -465,6 +478,7 @@ function buyUpgrade(name) {
   updateCurrency();
   updateShop();
   updateHeroHp();
+  saveGame();
 }
 
 function pickRandom(list) {
@@ -531,6 +545,7 @@ function buySkill() {
   updateXp();
   updateShop();
   updateHeroHp();
+  saveGame();
 }
 
 function updateSkillPanel() {
@@ -543,9 +558,17 @@ function updateSkillPanel() {
   ui.skillBuy.disabled = state.skillPoints < cost;
 
   ui.skillStatDmg.textContent =
-    "+" + calcSkillBonusPercent(state.skills.dmg) + "% (zakupy: " + state.skills.dmg + ")";
+    "+" +
+    calcSkillBonusPercent(state.skills.dmg) +
+    "% (zakupy: " +
+    state.skills.dmg +
+    ")";
   ui.skillStatHp.textContent =
-    "+" + calcSkillBonusPercent(state.skills.hp) + "% (zakupy: " + state.skills.hp + ")";
+    "+" +
+    calcSkillBonusPercent(state.skills.hp) +
+    "% (zakupy: " +
+    state.skills.hp +
+    ")";
 
   if (state.skills.reduction >= maxSkillReduction) {
     ui.skillStatReduction.textContent = getSkillReduction() + "% (MAX)";
@@ -567,4 +590,75 @@ function updateSkillPanel() {
 
 function calcSkillBonusPercent(count) {
   return roundTo2((getSkillMultiplier(count) - 1) * 100);
+}
+
+function buildSave() {
+  return {
+    version: config.saveVersion,
+    stage: state.stage,
+    currency: state.currency,
+    xp: state.xp,
+    level: state.level,
+    skillPoints: state.skillPoints,
+    levels: state.levels,
+    skills: state.skills,
+    dontShowAgain: state.dontShowAgain,
+  };
+}
+
+function saveGame() {
+  if (state.isResetting) {
+    return;
+  }
+  try {
+    localStorage.setItem(config.saveKey, JSON.stringify(buildSave()));
+  } catch (error) {
+    console.warn("Nie udało się zapisać gry", error);
+  }
+}
+
+function readNumber(value, fallback) {
+  return Number.isFinite(value) ? value : fallback;
+}
+
+function loadGame() {
+  const raw = localStorage.getItem(config.saveKey);
+  if (raw === null) {
+    return;
+  }
+
+  let data = null;
+  try {
+    data = JSON.parse(raw);
+  } catch (error) {
+    console.warn("Zapis jest uszkodzony, zaczynasz od nowa");
+    return;
+  }
+
+  if (data === null || data.version !== config.saveVersion) {
+    return;
+  }
+
+  state.stage = Math.max(1, readNumber(data.stage, 1));
+  state.currency = Math.max(0, readNumber(data.currency, 0));
+  state.xp = Math.max(0, readNumber(data.xp, 0));
+  state.level = Math.max(1, readNumber(data.level, 1));
+  state.skillPoints = Math.max(0, readNumber(data.skillPoints, 0));
+  state.dontShowAgain = data.dontShowAgain === true;
+
+  const levels = data.levels || {};
+  const skills = data.skills || {};
+  for (const key of skillOrder) {
+    state.levels[key] = Math.max(0, readNumber(levels[key], 0));
+    state.skills[key] = Math.max(0, readNumber(skills[key], 0));
+  }
+
+  checkLevelUp();
+  state.heroHp = getHeroMaxHp();
+}
+
+function resetSave() {
+  state.isResetting = true;
+  localStorage.removeItem(config.saveKey);
+  location.reload();
 }
