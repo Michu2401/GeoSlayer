@@ -62,14 +62,14 @@ const state = {
 };
 const ui = {
   clickReceiver: document.querySelector(".arena"),
-  hero: document.querySelector(".hero"),
-  hpStatus: document.querySelector(".hp-status"),
-  hpNumber: document.querySelector(".hp-number"),
+  hero: document.querySelector(".hero-wrap"),
+  heroBody: document.querySelector(".hero"),
+  heroHpText: document.querySelector(".hero-hp-text"),
   enemyWaveNumber: document.querySelector(".enemy-wave"),
   enemy: document.querySelector(".enemy"),
+  enemyWrap: document.querySelector(".enemy-wrap"),
+  enemyBar: document.querySelector(".enemy-bar"),
   stageNumber: document.querySelector(".enemy-stage"),
-  heroHpStatus: document.querySelector(".hero-hp .hp-status"),
-  heroHpNumber: document.querySelector(".hero-hp .hp-number"),
   okButton: document.querySelector(".komunikat-ok"),
   check: document.querySelector(".komunikat-check"),
   komunikat: document.querySelector(".komunikat"),
@@ -79,8 +79,7 @@ const ui = {
   reductionUpgrade: document.querySelector(".reduction-upgrade"),
   enemyName: document.querySelector(".enemy-name"),
   levelText: document.querySelector(".level"),
-  xpFill: document.querySelector(".xp-fill"),
-  xpNumber: document.querySelector(".xp-number"),
+  xpBar: document.querySelector(".xp-bar"),
   skillToggle: document.querySelector(".skill-toggle"),
   skillPanel: document.querySelector(".skill-panel"),
   skillClose: document.querySelector(".skill-panel .panel-close"),
@@ -120,11 +119,27 @@ const upgrades = {
     maxLevel: maxReductionLevel,
   },
 };
-const bossLooks = {
-  colors: ["boss-color-1", "boss-color-2", "boss-color-3"],
-  shapes: ["boss-shape-square", "boss-shape-circle", "boss-shape-triangle"],
-  scales: ["boss-scale-1", "boss-scale-2", "boss-scale-3"],
+const enemyLooks = {
+  shapes: {
+    circle: '<circle cx="50" cy="50" r="48"/>',
+    square: '<rect x="4" y="4" width="92" height="92" rx="4"/>',
+    triangle: '<polygon points="50,4 96,92 4,92"/>',
+    pentagon: '<polygon points="50,3 97,38 79,96 21,96 3,38"/>',
+    hexagon: '<polygon points="26,6 74,6 98,50 74,94 26,94 2,50"/>',
+    cube:
+      '<polygon points="50,4 94,27 50,50 6,27"/>' +
+      '<polygon points="50,4 94,27 50,50 6,27" fill="#fff" fill-opacity=".3"/>' +
+      '<polygon points="6,27 50,50 50,96 6,73"/>' +
+      '<polygon points="94,27 50,50 50,96 94,73"/>' +
+      '<polygon points="94,27 50,50 50,96 94,73" fill="#000" fill-opacity=".3"/>',
+  },
+  colors: ["#b0463f", "#c98a3a", "#7f9a45", "#3f9a8a", "#7a62a8", "#4f79a8"],
+  sizes: [88, 104, 120, 136],
+  bossSizes: [150, 170, 190],
+  entries: ["in-drop", "in-zoom", "in-left", "in-right", "in-rise"],
+  exits: ["out-shrink", "out-fall", "out-up", "out-slide"],
 };
+document.querySelectorAll(".bar").forEach(mountBar);
 loadGame();
 // Start Gry
 setupEnemy();
@@ -150,7 +165,8 @@ ui.clickReceiver.addEventListener("click", () => {
   updateHpStatus();
 
   if (state.enemyHp <= 0) {
-    ui.enemy.classList.add("enemy-defeated");
+    // Czas animacji wyjscia (0.45s w CSS) musi byc krotszy niz cooldownTime
+    ui.enemy.classList.add(pickRandom(enemyLooks.exits));
     state.isCoolingDown = true;
     const boss = isBoss(state.enemyNumber);
     state.xp = state.xp + calcXpReward(boss, state.stage);
@@ -211,16 +227,31 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
-function updateHpStatus() {
-  drawBar(ui.hpStatus, ui.hpNumber, state.enemyHp, state.enemyMaxHp);
+function mountBar(bar) {
+  bar.innerHTML =
+    '<div class="ghost"></div><div class="fill"><div class="wave w1"></div><div class="wave w2"></div></div><span class="num"></span>';
 }
+
+function drawBar(bar, current, max) {
+  const percent = Math.min(100, (current / max) * 100);
+  bar.querySelector(".fill").style.width = percent + "%";
+  bar.querySelector(".ghost").style.width = percent + "%";
+  bar.querySelector(".num").textContent = current;
+}
+
+function updateHpStatus() {
+  drawBar(ui.enemyBar, state.enemyHp, state.enemyMaxHp);
+}
+
 function updateHeroHp() {
   const maxHp = getHeroMaxHp();
-  drawBar(ui.heroHpStatus, ui.heroHpNumber, state.heroHp, maxHp);
+  const percent = Math.min(100, (state.heroHp / maxHp) * 100);
+  ui.heroBody.style.setProperty("--drop", 100 - percent + "%");
+  ui.heroHpText.textContent = "HP " + state.heroHp + " / " + maxHp;
 }
+
 function nextEnemy() {
   const maxHp = getHeroMaxHp();
-  ui.enemy.classList.remove("enemy-defeated");
   state.enemyNumber = state.enemyNumber + 1;
 
   if (state.enemyNumber > config.maxEnemyWave) {
@@ -236,10 +267,12 @@ function nextEnemy() {
   updateWaveNumber();
   updateStage();
 }
+
 function updateWaveNumber() {
   ui.enemyWaveNumber.textContent =
     "Przeciwnik " + state.enemyNumber + "/" + config.maxEnemyWave;
 }
+
 function updateStage() {
   ui.stageNumber.textContent = "Stage " + state.stage;
 }
@@ -327,18 +360,33 @@ function restartEnemyAttack() {
   state.attackTimer = setInterval(enemyAttack, state.attackInterval);
 }
 
-function showDmg(dmg) {
-  const dmgNumber = document.createElement("div");
-  dmgNumber.className = "dmgNumber";
-  dmgNumber.textContent = "-" + dmg;
-  dmgNumber.style.left = randomBetween(30, 70) + "%";
-  dmgNumber.style.top = randomBetween(20, 60) + "%";
-  dmgNumber.style.fontSize = randomBetween(14, 22) + "px";
-  document.querySelector(".arena").appendChild(dmgNumber);
+function popNumber(wrap, text, kind, dx, dy) {
+  const node = document.createElement("div");
+  node.className = "pop " + kind;
+  node.textContent = text;
+  node.style.setProperty("--dx", dx + "px");
+  node.style.setProperty("--dy", dy + "px");
+  wrap.appendChild(node);
+  node.addEventListener("animationend", () => node.remove());
+}
 
-  dmgNumber.addEventListener("animationend", () => {
-    dmgNumber.remove();
-  });
+function showDmg(dmg) {
+  popNumber(ui.enemyWrap, "-" + dmg, "mine", randomBetween(-40, 40), -70);
+}
+
+function showHeroDmg(dmg) {
+  const angle = randomBetween(0, Math.PI * 2);
+  const radius = randomBetween(60, 85);
+  popNumber(
+    ui.hero,
+    "-" + dmg,
+    "theirs",
+    Math.cos(angle) * radius,
+    Math.sin(angle) * radius,
+  );
+  ui.heroBody.classList.remove("shake");
+  void ui.heroBody.offsetWidth;
+  ui.heroBody.classList.add("shake");
 }
 
 function enemyAttack() {
@@ -349,15 +397,10 @@ function enemyAttack() {
   state.heroHp = roundTo2(state.heroHp - damageTaken);
   state.heroHp = Math.max(0, state.heroHp);
   updateHeroHp();
+  showHeroDmg(damageTaken);
   if (state.heroHp <= 0) {
     heroDefeated();
   }
-}
-
-function drawBar(fillEl, textEl, current, max) {
-  const percent = (current / max) * 100;
-  fillEl.style.width = percent + "%";
-  textEl.textContent = current;
 }
 
 function roundTo2(value) {
@@ -369,8 +412,6 @@ function resetStage() {
   state.enemyNumber = 1;
   setupEnemy();
   state.heroHp = maxHp;
-  ui.enemy.classList.remove("enemy-hit");
-  ui.enemy.classList.remove("enemy-defeated");
   updateHeroHp();
   updateHpStatus();
   updateWaveNumber();
@@ -395,7 +436,7 @@ function updateCurrency() {
 function updateXp() {
   ui.levelText.textContent =
     "Poziom: " + state.level + " GeoSkill: " + state.skillPoints;
-  drawBar(ui.xpFill, ui.xpNumber, state.xp, calcXpToNext(state.level));
+  drawBar(ui.xpBar, state.xp, calcXpToNext(state.level));
   updateSkillPanel();
 }
 
@@ -486,14 +527,24 @@ function pickRandom(list) {
 }
 
 function applyEnemyLook(boss) {
+  const size = boss
+    ? pickRandom(enemyLooks.bossSizes)
+    : pickRandom(enemyLooks.sizes);
+  const shape = enemyLooks.shapes[pickRandom(Object.keys(enemyLooks.shapes))];
   ui.enemy.className = "enemy";
-  ui.enemyName.textContent = config.enemyName;
-  if (boss) {
-    ui.enemy.classList.add(pickRandom(bossLooks.colors));
-    ui.enemy.classList.add(pickRandom(bossLooks.shapes));
-    ui.enemy.classList.add(pickRandom(bossLooks.scales));
-    ui.enemyName.textContent = config.bossName;
-  }
+  ui.enemy.innerHTML =
+    '<svg viewBox="0 0 100 100" fill="currentColor">' + shape + "</svg>";
+  ui.enemy.style.cssText =
+    "width:" +
+    size +
+    "px;height:" +
+    size +
+    "px;color:" +
+    pickRandom(enemyLooks.colors);
+  ui.enemy.classList.toggle("boss", boss);
+  void ui.enemy.offsetWidth;
+  ui.enemy.classList.add(pickRandom(enemyLooks.entries));
+  ui.enemyName.textContent = boss ? config.bossName : config.enemyName;
   ui.enemyName.classList.toggle("boss-name", boss);
 }
 

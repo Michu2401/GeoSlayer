@@ -14,18 +14,8 @@
   </head>
   <body>
     <div class="menu">
-      <button class="skill-toggle" aria-label="Skill Tree">
-        <svg
-          viewBox="0 0 24 24"
-          width="38"
-          height="38"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
+      <button class="skill-toggle icon-btn" aria-label="Skill Tree">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="5" r="2.5" />
           <circle cx="6" cy="19" r="2.5" />
           <circle cx="18" cy="19" r="2.5" />
@@ -33,63 +23,46 @@
         </svg>
       </button>
       <div class="level-panel">
-        <div class="level-box">
-          <p class="level"></p>
-        </div>
-        <div class="xp-bar">
-          <div class="xp-fill"></div>
-          <p class="xp-number"></p>
-        </div>
+        <p class="level"></p>
+        <div class="bar xp-bar"></div>
       </div>
-
       <h1 class="title">GeoSlayer</h1>
       <div class="currency-box">
         <p class="currency"></p>
       </div>
     </div>
+
     <div class="arena">
       <div class="wave-stage-box">
-        <!-- Licznik przeciwników i poziomów  -->
         <p class="enemy-wave"></p>
         <p class="enemy-stage"></p>
       </div>
-      <!-- Pasek życia przeciwnika -->
-      <div class="hp-bar">
-        <div class="hp-status"></div>
-        <p class="hp-number"></p>
-      </div>
-      <!-- Przeciwnik  -->
+      <div class="bar enemy-bar"></div>
       <p class="enemy-name"></p>
-      <div class="enemy"></div>
-      <!-- Bohater  -->
-      <div class="hero"></div>
-      <!-- Pasek życia bohatera -->
-      <div class="hero-hp">
-        <div class="hp-bar">
-          <div class="hp-status"></div>
-          <p class="hp-number"></p>
+      <div class="enemy-wrap"><div class="enemy"></div></div>
+      <div class="hero-wrap">
+        <div class="hero">
+          <div class="liq-ghost"></div>
+          <div class="liq">
+            <div class="surface"></div>
+            <div class="surface s2"></div>
+          </div>
         </div>
       </div>
+      <p class="hero-hp-text"></p>
     </div>
+
     <div class="upgrades">
       <button class="dmg-upgrade upgrade-button"></button>
       <button class="hp-upgrade upgrade-button"></button>
       <button class="reduction-upgrade upgrade-button"></button>
     </div>
+
     <div class="side-panel skill-panel">
       <div class="panel-header">
         <h2>Skill Tree</h2>
         <button class="panel-close" aria-label="Zamknij Skill Tree">
-          <svg
-            viewBox="0 0 24 24"
-            width="18"
-            height="18"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            aria-hidden="true"
-          >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
             <path d="M18 6 6 18M6 6l12 12" />
           </svg>
         </button>
@@ -113,17 +86,7 @@
       <div class="skill-tree">
         <div class="skill-node skill-node-dmg">
           <div class="skill-icon">
-            <svg
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5" />
               <line x1="13" x2="19" y1="19" y2="13" />
               <line x1="16" x2="20" y1="16" y2="20" />
@@ -138,20 +101,8 @@
 
         <div class="skill-node skill-node-hp">
           <div class="skill-icon">
-            <svg
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path
-                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
-              />
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
             </svg>
           </div>
           <div class="skill-info">
@@ -162,17 +113,7 @@
 
         <div class="skill-node skill-node-reduction">
           <div class="skill-icon">
-            <svg
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
             </svg>
           </div>
@@ -185,6 +126,7 @@
 
       <button class="skill-buy">Kup</button>
     </div>
+
     <div class="komunikat komunikat-hidden">
       <div class="komunikat-box">
         <h2>Porażka</h2>
