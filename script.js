@@ -95,6 +95,7 @@ const ui = {
     hp: document.querySelector(".skill-node-hp"),
     reduction: document.querySelector(".skill-node-reduction"),
   },
+  levelPanel: document.querySelector(".level-panel"),
 };
 const maxReductionLevel = config.reductionCap / config.reductionStep;
 const maxSkillReduction = config.skillReductionCap / config.skillReductionStep;
@@ -141,6 +142,12 @@ const enemyLooks = {
 };
 document.querySelectorAll(".bar").forEach(mountBar);
 loadGame();
+const reduceMotion = window.matchMedia(
+  "(prefers-reduced-motion: reduce)",
+).matches;
+const shown = { currency: state.currency };
+// Start Gry
+setupEnemy();
 // Start Gry
 setupEnemy();
 updateHpStatus();
@@ -169,11 +176,18 @@ ui.clickReceiver.addEventListener("click", () => {
     ui.enemy.classList.add(pickRandom(enemyLooks.exits));
     state.isCoolingDown = true;
     const boss = isBoss(state.enemyNumber);
+    if (boss) {
+      shakeScreen();
+    }
     state.xp = state.xp + calcXpReward(boss, state.stage);
     state.currency = state.currency + calcReward(boss, state.stage);
     updateCurrency();
+    const levelBefore = state.level;
     checkLevelUp();
     updateXp();
+    if (state.level > levelBefore) {
+      playLevelUp();
+    }
     updateShop();
     saveGame();
 
@@ -430,7 +444,21 @@ function respawnHero() {
 }
 
 function updateCurrency() {
-  ui.currencyText.textContent = "Geo-Points: " + state.currency;
+  ui.currencyText.textContent = "Geo-Points: " + Math.round(shown.currency);
+  if (reduceMotion) {
+    shown.currency = state.currency;
+    ui.currencyText.textContent = "Geo-Points: " + state.currency;
+    return;
+  }
+  gsap.to(shown, {
+    currency: state.currency,
+    duration: 0.6,
+    ease: "power2.out",
+    overwrite: true,
+    onUpdate: () => {
+      ui.currencyText.textContent = "Geo-Points: " + Math.round(shown.currency);
+    },
+  });
 }
 
 function updateXp() {
@@ -690,6 +718,8 @@ function loadGame() {
     return;
   }
 
+  
+
   state.stage = Math.max(1, readNumber(data.stage, 1));
   state.currency = Math.max(0, readNumber(data.currency, 0));
   state.xp = Math.max(0, readNumber(data.xp, 0));
@@ -712,4 +742,37 @@ function resetSave() {
   state.isResetting = true;
   localStorage.removeItem(config.saveKey);
   location.reload();
+}
+
+function playLevelUp() {
+  popNumber(ui.levelPanel, "Poziom " + state.level + "!", "levelup", 0, 46);
+  if (reduceMotion) {
+    return;
+  }
+  gsap
+    .timeline()
+    .to(ui.levelPanel, { scale: 1.12, duration: 0.15, ease: "power2.out" })
+    .to(ui.levelPanel, {
+      scale: 1,
+      duration: 0.6,
+      ease: "elastic.out(1, 0.4)",
+    });
+}
+
+function shakeScreen() {
+  if (reduceMotion) {
+    return;
+  }
+  gsap.fromTo(
+    ui.clickReceiver,
+    { x: -6 },
+    {
+      x: 6,
+      duration: 0.05,
+      repeat: 5,
+      yoyo: true,
+      ease: "none",
+      clearProps: "x",
+    },
+  );
 }
