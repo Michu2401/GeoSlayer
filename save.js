@@ -9,6 +9,8 @@ function buildSave() {
     levels: state.levels,
     skills: state.skills,
     dontShowAgain: state.dontShowAgain,
+    inventory: state.inventory,
+    equipped: state.equipped,
   };
 }
 
@@ -59,6 +61,30 @@ function loadGame() {
     state.skills[key] = Math.max(0, readNumber(skills[key], 0));
   }
 
+  const loadedIds = new Set();
+  state.inventory = [];
+  const savedInventory = Array.isArray(data.inventory) ? data.inventory : [];
+  for (const rawItem of savedInventory) {
+    const item = readItem(rawItem);
+    if (
+      item !== null &&
+      !loadedIds.has(item.id) &&
+      state.inventory.length < config.inventoryCapacity
+    ) {
+      loadedIds.add(item.id);
+      state.inventory.push(item);
+    }
+  }
+  const savedEquipped = data.equipped || {};
+  for (const slot of equipSlots) {
+    state.equipped[slot] = null;
+    const item = readItem(savedEquipped[slot]);
+    if (item !== null && item.slot === slot && !loadedIds.has(item.id)) {
+      loadedIds.add(item.id);
+      state.equipped[slot] = item;
+    }
+  }
+
   checkLevelUp();
   state.heroHp = getHeroMaxHp();
 }
@@ -67,4 +93,28 @@ function resetSave() {
   state.isResetting = true;
   localStorage.removeItem(config.saveKey);
   location.reload();
+}
+
+function readItem(raw) {
+  if (raw === null || typeof raw !== "object") {
+    return null;
+  }
+  if (typeof raw.id !== "string" || typeof raw.name !== "string") {
+    return null;
+  }
+  if (!equipSlots.includes(raw.slot) || !rarityOrder.includes(raw.rarity)) {
+    return null;
+  }
+  if (!Number.isFinite(raw.level) || !Number.isFinite(raw.value)) {
+    return null;
+  }
+  return {
+    id: raw.id,
+    name: raw.name,
+    slot: raw.slot,
+    rarity: raw.rarity,
+    level: Math.max(1, Math.floor(raw.level)),
+    stat: slotStat[raw.slot],
+    value: Math.max(0, raw.value),
+  };
 }

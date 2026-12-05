@@ -6,6 +6,7 @@ function popNumber(wrap, text, kind, dx, dy) {
   node.style.setProperty("--dy", dy + "px");
   wrap.appendChild(node);
   node.addEventListener("animationend", () => node.remove());
+  return node;
 }
 
 function showDmg(dmg) {
@@ -86,4 +87,21 @@ function shakeScreen() {
       clearProps: "x",
     },
   );
+}
+
+function showDrop(item, soldFor) {
+  const rarity = rarities[item.rarity];
+  let text =
+    rarity.label + " | " + item.name + " (" + formatItemStat(item) + ")";
+  if (soldFor !== null) {
+    text = "Plecak pełny, sprzedano: " + text + " +" + soldFor + " GP";
+  }
+  const node = popNumber(
+    ui.enemyWrap,
+    text,
+    "drop drop-" + item.rarity,
+    0,
+    -110,
+  );
+  node.style.color = rarity.color;
 }

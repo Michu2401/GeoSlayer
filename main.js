@@ -6,8 +6,6 @@ const reduceMotion = window.matchMedia(
 const shown = { currency: state.currency };
 // Start Gry
 setupEnemy();
-// Start Gry
-setupEnemy();
 updateHpStatus();
 updateWaveNumber();
 updateStage();
@@ -15,7 +13,7 @@ updateHeroHp();
 updateCurrency();
 updateShop();
 updateXp();
-
+updateEquipmentPanel();
 ui.clickReceiver.addEventListener("click", () => {
   if (state.isCoolingDown || state.isDefeated) {
     return;
@@ -59,15 +57,20 @@ ui.okButton.addEventListener("click", () => {
 ui.dmgUpgrade.addEventListener("click", () => buyUpgrade("dmg"));
 ui.hpUpgrade.addEventListener("click", () => buyUpgrade("hp"));
 ui.reductionUpgrade.addEventListener("click", () => buyUpgrade("reduction"));
-ui.skillToggle.addEventListener("click", () => {
-  ui.skillPanel.classList.toggle("side-panel-open");
-});
-ui.skillClose.addEventListener("click", () => {
-  ui.skillPanel.classList.remove("side-panel-open");
-});
+ui.skillToggle.addEventListener("click", () => togglePanel(ui.skillPanel));
+ui.skillClose.addEventListener("click", () => ui.skillPanel.classList.remove("side-panel-open"));
 ui.skillBuy.addEventListener("click", buySkill);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") {
     saveGame();
   }
+});
+ui.eqToggle.addEventListener("click", () => togglePanel(ui.eqPanel));
+ui.eqClose.addEventListener("click", () => ui.eqPanel.classList.remove("side-panel-open"));
+ui.eqPanel.addEventListener("click", (event) => {
+  const target = event.target.closest("[data-action]");
+  if (target === null) {
+    return;
+  }
+  handleEquipmentAction(target.dataset.action, target.dataset.id, target.dataset.slot);
 });

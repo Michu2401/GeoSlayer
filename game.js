@@ -1,3 +1,5 @@
+let itemSerial = 0;
+
 function checkLevelUp() {
   while (state.xp >= calcXpToNext(state.level)) {
     state.xp = state.xp - calcXpToNext(state.level);
@@ -5,8 +7,6 @@ function checkLevelUp() {
     state.skillPoints = state.skillPoints + 1;
   }
 }
-
-
 
 function setupEnemy() {
   const boss = isBoss(state.enemyNumber);
@@ -22,8 +22,6 @@ function restartEnemyAttack() {
   clearInterval(state.attackTimer);
   state.attackTimer = setInterval(enemyAttack, state.attackInterval);
 }
-
-
 
 function enemyAttack() {
   if (state.isCoolingDown || state.isDefeated) {
@@ -117,33 +115,29 @@ function dealDamage(dmg) {
 
 function handleEnemyDefeated() {
   state.isCoolingDown = true;
-  ui.enemy.classList.add(pickRandom(enemyLooks.exits));
   const boss = isBoss(state.enemyNumber);
-  if (state.enemyHp <= 0) {
-    // Czas animacji wyjscia (0.45s w CSS) musi byc krotszy niz cooldownTime
-    ui.enemy.classList.add(pickRandom(enemyLooks.exits));
-    state.isCoolingDown = true;
-    const boss = isBoss(state.enemyNumber);
-    if (boss) {
-      shakeScreen();
-    }
-    state.xp = state.xp + calcXpReward(boss, state.stage);
-    state.currency = state.currency + calcReward(boss, state.stage);
-    updateCurrency();
-    const levelBefore = state.level;
-    checkLevelUp();
-    updateXp();
-    if (state.level > levelBefore) {
-      playLevelUp();
-    }
-    updateShop();
-    saveGame();
-
-    setTimeout(() => {
-      nextEnemy();
-      state.isCoolingDown = false;
-    }, config.cooldownTime);
+  // Czas animacji wyjscia (0.45s w CSS) musi byc krotszy niz cooldownTime
+  ui.enemy.classList.add(pickRandom(enemyLooks.exits));
+  if (boss) {
+    shakeScreen();
   }
+  state.xp = state.xp + calcXpReward(boss, state.stage);
+  state.currency = state.currency + calcReward(boss, state.stage);
+  handleDrop(rollItem(state.stage, boss));
+  updateCurrency();
+  const levelBefore = state.level;
+  checkLevelUp();
+  updateXp();
+  if (state.level > levelBefore) {
+    playLevelUp();
+  }
+  updateShop();
+  saveGame();
+
+  setTimeout(() => {
+    nextEnemy();
+    state.isCoolingDown = false;
+  }, config.cooldownTime);
 }
 
 function buySkill() {
@@ -158,4 +152,164 @@ function buySkill() {
   updateShop();
   updateHeroHp();
   saveGame();
+}
+
+function makeItemId() {
+  itemSerial = itemSerial + 1;
+  return Date.now().toString(36) + "-" + itemSerial.toString(36);
+}
+
+function makeItemName(slot, rarity) {
+  return (
+    pickRandom(rarityAdjectives[rarity]) + " " + pickRandom(itemNames[slot])
+  );
+}
+
+function createItem(slot, level, rarity) {
+  return {
+    id: makeItemId(),
+    name: makeItemName(slot, rarity),
+    slot: slot,
+    rarity: rarity,
+    level: level,
+    stat: slotStat[slot],
+    value: calcItemValue(slot, level, rarity),
+  };
+}
+
+function rollItem(stage, boss) {
+  if (!boss && Math.random() >= config.dropChance) {
+    return null;
+  }
+  const rarity = rollWeighted(getRarityWeights(boss));
+  const slot = pickRandom(equipSlots);
+  return createItem(slot, stage, rarity);
+}
+
+function addToInventory(item) {
+  if (state.inventory.length >= config.inventoryCapacity) {
+    return false;
+  }
+  state.inventory.push(item);
+  return true;
+}
+
+function findInventoryIndex(id) {
+  return state.inventory.findIndex((item) => item.id === id);
+}
+
+function afterEquipmentChange() {
+  const maxHp = getHeroMaxHp();
+  state.heroHp = Math.min(state.heroHp, maxHp);
+  updateShop();
+  updateHeroHp();
+  saveGame();
+}
+
+function equipItem(id) {
+  const index = findInventoryIndex(id);
+  if (index === -1) {
+    return false;
+  }
+  const item = state.inventory[index];
+  const old = state.equipped[item.slot];
+  state.inventory.splice(index, 1);
+  if (old !== null) {
+    state.inventory.push(old);
+  }
+  state.equipped[item.slot] = item;
+  afterEquipmentChange();
+  return true;
+}
+
+function unequipItem(slot) {
+  const item = state.equipped[slot];
+  if (item === null) {
+    return false;
+  }
+  if (!addToInventory(item)) {
+    return false;
+  }
+  state.equipped[slot] = null;
+  afterEquipmentChange();
+  return true;
+}
+
+function sellItem(id) {
+  const index = findInventoryIndex(id);
+  if (index === -1) {
+    return false;
+  }
+  const item = state.inventory[index];
+  state.currency = state.currency + calcSellPrice(item);
+  state.inventory.splice(index, 1);
+  updateCurrency();
+  updateShop();
+  saveGame();
+  return true;
+}
+
+function handleDrop(item) {
+  if (item === null) {
+    return;
+  }
+  if (addToInventory(item)) {
+    showDrop(item, null);
+    return;
+  }
+  const price = calcSellPrice(item);
+  state.currency = state.currency + price;
+  showDrop(item, price);
+  if (!ui.eqPanel.classList.contains("side-panel-open")) {
+    ui.eqToggle.classList.add("has-new");
+  }
+}
+
+function handleEquipmentAction(action, id, slot) {
+  eqNote = "";
+  if (action === "select-bag") {
+    selected = { source: "bag", id: id };
+    sellArmedId = null;
+  } else if (action === "select-slot") {
+    selected =
+      state.equipped[slot] !== null ? { source: "slot", slot: slot } : null;
+    sellArmedId = null;
+  } else if (action === "equip") {
+    const item = getSelectedItem();
+    if (item !== null && equipItem(item.id)) {
+      selected = { source: "slot", slot: item.slot };
+    }
+    sellArmedId = null;
+  } else if (action === "unequip") {
+    if (selected !== null && unequipItem(selected.slot)) {
+      selected = null;
+    } else {
+      eqNote = "Plecak jest pełny";
+    }
+  } else if (action === "sell") {
+    const item = getSelectedItem();
+    if (item !== null && sellArmedId !== item.id) {
+      sellArmedId = item.id;
+    } else if (item !== null) {
+      sellItem(item.id);
+      selected = null;
+      sellArmedId = null;
+    }
+  } else if (action === "close-detail") {
+    selected = null;
+    sellArmedId = null;
+  }
+  updateEquipmentPanel();
+}
+
+function togglePanel(panel) {
+  const willOpen = !panel.classList.contains("side-panel-open");
+  ui.skillPanel.classList.remove("side-panel-open");
+  ui.eqPanel.classList.remove("side-panel-open");
+  if (willOpen) {
+    panel.classList.add("side-panel-open");
+  }
+  if (panel === ui.eqPanel && willOpen) {
+    ui.eqToggle.classList.remove("has-new");
+  }
 }

@@ -38,6 +38,11 @@ const config = {
   skillCostEvery: 3,
   saveKey: "geoslayer-save",
   saveVersion: 1,
+  dropChance: 0.15,
+  inventoryCapacity: 24,
+  itemGrowth: 1.15,
+  itemReductionCap: 20,
+  sellFactor: 0.5,
 };
 const maxReductionLevel = config.reductionCap / config.reductionStep;
 const maxSkillReduction = config.skillReductionCap / config.skillReductionStep;
@@ -81,4 +86,86 @@ const enemyLooks = {
   bossSizes: [150, 170, 190],
   entries: ["in-drop", "in-zoom", "in-left", "in-right", "in-rise"],
   exits: ["out-shrink", "out-fall", "out-up", "out-slide"],
+};
+
+const equipSlots = ["weapon", "armor", "amulet"];
+const slotStat = { weapon: "dmg", armor: "hp", amulet: "reduction" };
+const itemBase = { dmg: 5, hp: 3, reduction: 0.3 };
+const rarityOrder = [
+  "common",
+  "uncommon",
+  "rare",
+  "epic",
+  "legendary",
+  "mythic",
+];
+const rarities = {
+  common: {
+    label: "Zwykły",
+    color: "#9aa7b4",
+    mult: 1,
+    weight: 70,
+    bossWeight: 0,
+  },
+  uncommon: {
+    label: "Niezwykły",
+    color: "#6fae82",
+    mult: 1.2,
+    weight: 22,
+    bossWeight: 45,
+  },
+  rare: {
+    label: "Rzadki",
+    color: "#5b8fd0",
+    mult: 1.5,
+    weight: 7,
+    bossWeight: 38,
+  },
+  epic: {
+    label: "Epicki",
+    color: "#a47bd6",
+    mult: 2,
+    weight: 0.9,
+    bossWeight: 14,
+  },
+  legendary: {
+    label: "Legendarny",
+    color: "#e0953c",
+    mult: 3,
+    weight: 0.1,
+    bossWeight: 3,
+  },
+  mythic: {
+    label: "Mityczny",
+    color: "#d0605a",
+    mult: 5,
+    weight: 0,
+    bossWeight: 0,
+  },
+};
+
+const itemNames = {
+  weapon: ["Miecz", "Topór", "Sztylet", "Kostur"],
+  armor: ["Pancerz", "Kaftan", "Napierśnik", "Płaszcz"],
+  amulet: ["Amulet", "Talizman", "Medalion", "Wisior"],
+};
+const rarityAdjectives = {
+  common: ["Drewniany", "Żelazny", "Zniszczony", "Prosty"],
+  uncommon: ["Stalowy", "Hartowany", "Wzmocniony", "Szlifowany"],
+  rare: ["Srebrny", "Runiczny", "Błękitny", "Trójkątny"],
+  epic: ["Kryształowy", "Pentagonalny", "Zaklęty", "Heksagonalny"],
+  legendary: ["Izometryczny", "Płomienny", "Burzowy", "Starożytny"],
+  mythic: ["Pradawny", "Niebiański", "Doskonały", "Sześcienny"],
+};
+
+const statLabels = { dmg: "DMG", hp: "HP", reduction: "redukcji" };
+
+const slotNames = { weapon: "Broń", armor: "Zbroja", amulet: "Amulet" };
+const slotIcons = {
+  weapon:
+    '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" x2="19" y1="19" y2="13"/><line x1="16" x2="20" y1="16" y2="20"/></svg>',
+  armor:
+    '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5l4-2c1 1.5 2.5 2 4 2s3-.5 4-2l4 2-2 5-2-1v12H8V9l-2 1z"/></svg>',
+  amulet:
+    '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="15" r="5"/><path d="M8 3l4 7 4-7"/></svg>',
 };

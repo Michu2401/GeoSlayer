@@ -17,4 +17,6 @@ const state = {
   skillPoints: 0,
   skills: { dmg: 0, hp: 0, reduction: 0 },
   isResetting: false,
+  inventory: [],
+  equipped: { weapon: null, armor: null, amulet: null },
 };

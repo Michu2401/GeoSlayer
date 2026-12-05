@@ -68,16 +68,22 @@ function getShopReduction() {
 }
 
 function getReduction() {
-  return getShopReduction() + getSkillReduction();
+  return getShopReduction() + getSkillReduction() + getItemReduction();
 }
 
 function getHeroDmg() {
-  const base = config.dmg + state.levels.dmg * config.dmgUpgradeBonus;
+  const base =
+    config.dmg +
+    state.levels.dmg * config.dmgUpgradeBonus +
+    getEquipBonus("dmg");
   return roundTo2(base * getSkillMultiplier(state.skills.dmg));
 }
 
 function getHeroMaxHp() {
-  const base = config.heroBaseHp + state.levels.hp * config.hpUpgradeBonus;
+  const base =
+    config.heroBaseHp +
+    state.levels.hp * config.hpUpgradeBonus +
+    getEquipBonus("hp");
   return roundTo2(base * getSkillMultiplier(state.skills.hp));
 }
 function pickRandom(list) {
@@ -124,4 +130,61 @@ function getSkillReduction() {
 
 function calcSkillBonusPercent(count) {
   return roundTo2((getSkillMultiplier(count) - 1) * 100);
+}
+
+function calcItemValue(slot, level, rarity) {
+  const base = itemBase[slotStat[slot]];
+  return roundTo2(
+    base * Math.pow(config.itemGrowth, level - 1) * rarities[rarity].mult,
+  );
+}
+
+function rollWeighted(weights) {
+  const keys = Object.keys(weights);
+  let total = 0;
+  for (const key of keys) {
+    total = total + weights[key];
+  }
+  let roll = Math.random() * total;
+  let last = null;
+  for (const key of keys) {
+    if (weights[key] <= 0) {
+      continue;
+    }
+    last = key;
+    roll = roll - weights[key];
+    if (roll < 0) {
+      return key;
+    }
+  }
+  return last;
+}
+
+function getRarityWeights(boss) {
+  const weights = {};
+  for (const key of rarityOrder) {
+    weights[key] = boss ? rarities[key].bossWeight : rarities[key].weight;
+  }
+  return weights;
+}
+
+function getEquipBonus(stat) {
+  let total = 0;
+  for (const slot of equipSlots) {
+    const item = state.equipped[slot];
+    if (item !== null && item.stat === stat) {
+      total = total + item.value;
+    }
+  }
+  return total;
+}
+
+function getItemReduction() {
+  return Math.min(getEquipBonus("reduction"), config.itemReductionCap);
+}
+
+function calcSellPrice(item) {
+  return Math.floor(
+    calcReward(false, item.level) * config.sellFactor * rarities[item.rarity].mult,
+  );
 }

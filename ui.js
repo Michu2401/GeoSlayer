@@ -34,6 +34,13 @@ const ui = {
     reduction: document.querySelector(".skill-node-reduction"),
   },
   levelPanel: document.querySelector(".level-panel"),
+  eqToggle: document.querySelector(".eq-toggle"),
+  eqPanel: document.querySelector(".eq-panel"),
+  eqClose: document.querySelector(".eq-panel .panel-close"),
+  eqSlots: document.querySelector(".eq-slots"),
+  eqGrid: document.querySelector(".eq-grid"),
+  eqCount: document.querySelector(".eq-count"),
+  eqDetail: document.querySelector(".eq-detail"),
 };
 
 function mountBar(bar) {
@@ -165,4 +172,159 @@ function updateSkillPanel() {
   );
 
   ui.skillToggle.classList.toggle("has-points", state.skillPoints >= cost);
+}
+
+function formatItemStat(item) {
+  const suffix = item.stat === "reduction" ? "%" : "";
+  return "+" + item.value + suffix + " " + statLabels[item.stat];
+}
+
+let selected = null;
+let sellArmedId = null;
+let eqNote = "";
+
+function makeEl(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text !== undefined) {
+    node.textContent = text;
+  }
+  return node;
+}
+
+function makeIcon(slot) {
+  const icon = makeEl("span", "eq-icon");
+  icon.innerHTML = slotIcons[slot];
+  return icon;
+}
+
+function getSelectedItem() {
+  if (selected === null) {
+    return null;
+  }
+  if (selected.source === "slot") {
+    return state.equipped[selected.slot];
+  }
+  const index = findInventoryIndex(selected.id);
+  return index === -1 ? null : state.inventory[index];
+}
+
+function renderSlots() {
+  ui.eqSlots.replaceChildren();
+  for (const slot of equipSlots) {
+    const item = state.equipped[slot];
+    const button = makeEl("button", "eq-slot");
+    button.dataset.action = "select-slot";
+    button.dataset.slot = slot;
+    button.disabled = item === null;
+    button.appendChild(makeIcon(slot));
+    button.appendChild(makeEl("span", "eq-slot-name", slotNames[slot]));
+    if (item !== null) {
+      button.style.color = rarities[item.rarity].color;
+      button.appendChild(makeEl("span", "eq-slot-stat", formatItemStat(item)));
+    }
+    if (selected !== null && selected.source === "slot" && selected.slot === slot) {
+      button.classList.add("eq-selected");
+    }
+    ui.eqSlots.appendChild(button);
+  }
+}
+
+function renderGrid() {
+  ui.eqGrid.replaceChildren();
+  for (let i = 0; i < config.inventoryCapacity; i++) {
+    const item = state.inventory[i];
+    if (item === undefined) {
+      ui.eqGrid.appendChild(makeEl("div", "eq-empty"));
+      continue;
+    }
+    const rarity = rarities[item.rarity];
+    const button = makeEl("button", "eq-item");
+    button.dataset.action = "select-bag";
+    button.dataset.id = item.id;
+    button.style.color = rarity.color;
+    button.title = item.name;
+    button.setAttribute("aria-label", rarity.label + " " + item.name);
+    button.appendChild(makeIcon(item.slot));
+    button.appendChild(makeEl("span", "eq-level", item.level));
+    if (selected !== null && selected.source === "bag" && selected.id === item.id) {
+      button.classList.add("eq-selected");
+    }
+    ui.eqGrid.appendChild(button);
+  }
+}
+
+function makeAction(label, action, extraClass) {
+  const button = makeEl("button", "eq-action " + extraClass, label);
+  button.dataset.action = action;
+  return button;
+}
+
+function formatDiff(item) {
+  const current = state.equipped[item.slot];
+  if (current === null) {
+    return { text: "Slot jest pusty", className: "eq-better" };
+  }
+  const diff = roundTo2(item.value - current.value);
+  const suffix = item.stat === "reduction" ? "%" : "";
+  const sign = diff > 0 ? "+" : "";
+  let className = "eq-detail-meta";
+  if (diff > 0) {
+    className = "eq-better";
+  } else if (diff < 0) {
+    className = "eq-worse";
+  }
+  return {
+    text: sign + diff + suffix + " " + statLabels[item.stat] + " względem założonego",
+    className: className,
+  };
+}
+
+function renderDetail() {
+  ui.eqDetail.replaceChildren();
+  const item = getSelectedItem();
+  if (item === null) {
+    const hint = eqNote !== "" ? eqNote : "Wybierz przedmiot, żeby zobaczyć szczegóły.";
+    ui.eqDetail.appendChild(makeEl("p", "eq-hint", hint));
+    return;
+  }
+  const rarity = rarities[item.rarity];
+  const title = makeEl("p", "eq-detail-name", item.name);
+  title.style.color = rarity.color;
+  ui.eqDetail.appendChild(title);
+  ui.eqDetail.appendChild(
+    makeEl("p", "eq-detail-meta", rarity.label + " | poziom " + item.level + " | " + slotNames[item.slot]),
+  );
+  ui.eqDetail.appendChild(makeEl("p", "eq-detail-stat", formatItemStat(item)));
+
+  const actions = makeEl("div", "eq-actions");
+  if (selected.source === "bag") {
+    const diff = formatDiff(item);
+    ui.eqDetail.appendChild(makeEl("p", diff.className, diff.text));
+    actions.appendChild(makeAction("Załóż", "equip", ""));
+    const price = calcSellPrice(item);
+    const armed = sellArmedId === item.id;
+    actions.appendChild(
+      makeAction(
+        armed ? "Na pewno? +" + price + " GP" : "Sprzedaj (+" + price + " GP)",
+        "sell",
+        armed ? "danger" : "secondary",
+      ),
+    );
+  } else {
+    actions.appendChild(makeAction("Zdejmij", "unequip", ""));
+  }
+  actions.appendChild(makeAction("Zamknij", "close-detail", "secondary"));
+  ui.eqDetail.appendChild(actions);
+  if (eqNote !== "") {
+    ui.eqDetail.appendChild(makeEl("p", "eq-worse", eqNote));
+  }
+}
+
+function updateEquipmentPanel() {
+  renderSlots();
+  renderGrid();
+  renderDetail();
+  ui.eqCount.textContent =
+    "Plecak: " + state.inventory.length + " / " + config.inventoryCapacity;
 }
