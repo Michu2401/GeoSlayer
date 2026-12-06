@@ -41,7 +41,11 @@ const ui = {
   eqGrid: document.querySelector(".eq-grid"),
   eqCount: document.querySelector(".eq-count"),
   eqDetail: document.querySelector(".eq-detail"),
+  autoUpgrade: document.querySelector(".auto-upgrade"),
+  drone: document.querySelector(".drone"),
 };
+
+  
 
 function mountBar(bar) {
   bar.innerHTML =
@@ -52,7 +56,7 @@ function drawBar(bar, current, max) {
   const percent = Math.min(100, (current / max) * 100);
   bar.querySelector(".fill").style.width = percent + "%";
   bar.querySelector(".ghost").style.width = percent + "%";
-  bar.querySelector(".num").textContent = current;
+  bar.querySelector(".num").textContent = roundTo2(current);
 }
 
 function updateHpStatus() {
@@ -100,6 +104,23 @@ function updateXp() {
   updateSkillPanel();
 }
 
+function updateAutoButton() {
+  const level = state.levels.auto;
+  if (level >= config.autoMaxLevel) {
+    ui.autoUpgrade.disabled = true;
+    ui.autoUpgrade.textContent = "Dron: MAX, co " + roundTo2(getAutoInterval() / 1000) + " s";
+    return;
+  }
+  const cost = calcUpgradeCost(config.autoBaseCost, level);
+  ui.autoUpgrade.disabled = state.currency < cost;
+  if (level === 0) {
+    ui.autoUpgrade.textContent = "Dron: odblokuj, koszt " + cost;
+  } else {
+    ui.autoUpgrade.textContent =
+      "Dron: co " + roundTo2(getAutoInterval() / 1000) + " s, koszt " + cost;
+  }
+}
+
 function updateShop() {
   const dmg = getHeroDmg();
   const maxHp = getHeroMaxHp();
@@ -117,6 +138,7 @@ function updateShop() {
     " MaxHP: " +
     maxHp;
   updateReductionButton();
+  updateAutoButton();
 }
 
 function updateReductionButton() {

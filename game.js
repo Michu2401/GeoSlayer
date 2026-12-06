@@ -79,6 +79,7 @@ function buyUpgrade(name) {
   updateCurrency();
   updateShop();
   updateHeroHp();
+  updateDrone();
   saveGame();
 }
 
@@ -100,13 +101,13 @@ function nextEnemy() {
   updateStage();
 }
 
-function dealDamage(dmg) {
+function dealDamage(dmg, kind = "mine") {
   if (state.isCoolingDown || state.isDefeated) {
     return;
   }
-  state.enemyHp = Math.max(0, state.enemyHp - dmg);
+  state.enemyHp = roundTo2(Math.max(0, state.enemyHp - dmg));
   flashEnemy();
-  showDmg(dmg);
+  showDmg(dmg, kind);
   updateHpStatus();
   if (state.enemyHp <= 0) {
     handleEnemyDefeated();
@@ -191,6 +192,7 @@ function addToInventory(item) {
     return false;
   }
   state.inventory.push(item);
+  updateEquipmentPanel();
   return true;
 }
 

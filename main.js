@@ -3,6 +3,7 @@ loadGame();
 const reduceMotion = window.matchMedia(
   "(prefers-reduced-motion: reduce)",
 ).matches;
+requestAnimationFrame(tick);
 const shown = { currency: state.currency };
 // Start Gry
 setupEnemy();
@@ -14,6 +15,7 @@ updateCurrency();
 updateShop();
 updateXp();
 updateEquipmentPanel();
+updateDrone();
 ui.clickReceiver.addEventListener("click", () => {
   if (state.isCoolingDown || state.isDefeated) {
     return;
@@ -57,6 +59,7 @@ ui.okButton.addEventListener("click", () => {
 ui.dmgUpgrade.addEventListener("click", () => buyUpgrade("dmg"));
 ui.hpUpgrade.addEventListener("click", () => buyUpgrade("hp"));
 ui.reductionUpgrade.addEventListener("click", () => buyUpgrade("reduction"));
+ui.autoUpgrade.addEventListener("click", () => buyUpgrade("auto"))
 ui.skillToggle.addEventListener("click", () => togglePanel(ui.skillPanel));
 ui.skillClose.addEventListener("click", () => ui.skillPanel.classList.remove("side-panel-open"));
 ui.skillBuy.addEventListener("click", buySkill);
@@ -74,3 +77,5 @@ ui.eqPanel.addEventListener("click", (event) => {
   }
   handleEquipmentAction(target.dataset.action, target.dataset.id, target.dataset.slot);
 });
+
+

@@ -43,6 +43,15 @@ const config = {
   itemGrowth: 1.15,
   itemReductionCap: 20,
   sellFactor: 0.5,
+  autoBaseCost: 100,
+  autoMaxLevel: 18,
+  autoDmgFactor: 0.2,
+  autoBaseInterval: 2000,
+  autoSpeedGrowth: 0.92,
+  autoMinInterval: 500,
+  droneRadiusX: 62,
+  droneRadiusY: 26,
+  droneSpeed: 0.0018,
 };
 const maxReductionLevel = config.reductionCap / config.reductionStep;
 const maxSkillReduction = config.skillReductionCap / config.skillReductionStep;
@@ -66,7 +75,12 @@ const upgrades = {
     baseCost: config.reductionBaseUpgradeCost,
     maxLevel: maxReductionLevel,
   },
+  auto: {
+    baseCost: config.autoBaseCost,
+    maxLevel: config.autoMaxLevel,
+  },
 };
+
 const enemyLooks = {
   shapes: {
     circle: '<circle cx="50" cy="50" r="48"/>',

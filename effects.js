@@ -9,8 +9,8 @@ function popNumber(wrap, text, kind, dx, dy) {
   return node;
 }
 
-function showDmg(dmg) {
-  popNumber(ui.enemyWrap, "-" + dmg, "mine", randomBetween(-40, 40), -70);
+function showDmg(dmg, kind) {
+  popNumber(ui.enemyWrap, "-" + dmg, kind, randomBetween(-40, 40), -70);
 }
 
 function showHeroDmg(dmg) {

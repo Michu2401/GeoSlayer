@@ -9,7 +9,7 @@ const state = {
   isDefeated: false,
   dontShowAgain: false,
   currency: 0,
-  levels: { dmg: 0, hp: 0, reduction: 0 },
+  levels: { dmg: 0, hp: 0, reduction: 0, auto: 0 },
   attackInterval: config.enemyCooldownTime,
   attackTimer: null,
   xp: 0,

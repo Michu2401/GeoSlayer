@@ -188,3 +188,14 @@ function calcSellPrice(item) {
     calcReward(false, item.level) * config.sellFactor * rarities[item.rarity].mult,
   );
 }
+
+
+function getAutoInterval() {
+  const level = Math.max(1, state.levels.auto);
+  const raw = config.autoBaseInterval * Math.pow(config.autoSpeedGrowth, level - 1);
+  return Math.round(Math.max(config.autoMinInterval, raw));
+}
+
+function getAutoDmg() {
+  return roundTo2(getHeroDmg() * config.autoDmgFactor);
+}

@@ -56,10 +56,13 @@ function loadGame() {
 
   const levels = data.levels || {};
   const skills = data.skills || {};
-  for (const key of skillOrder) {
+  for (const key of Object.keys(state.levels)) {
     state.levels[key] = Math.max(0, readNumber(levels[key], 0));
+  }
+  for (const key of skillOrder) {
     state.skills[key] = Math.max(0, readNumber(skills[key], 0));
   }
+  state.levels.auto = Math.min(state.levels.auto, config.autoMaxLevel);
 
   const loadedIds = new Set();
   state.inventory = [];
