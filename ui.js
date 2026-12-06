@@ -43,9 +43,10 @@ const ui = {
   eqDetail: document.querySelector(".eq-detail"),
   autoUpgrade: document.querySelector(".auto-upgrade"),
   drone: document.querySelector(".drone"),
+  offlinePopup: document.querySelector(".offline-popup"),
+  offlineText: document.querySelector(".offline-text"),
+  offlineOk: document.querySelector(".offline-ok"),
 };
-
-  
 
 function mountBar(bar) {
   bar.innerHTML =
@@ -108,7 +109,8 @@ function updateAutoButton() {
   const level = state.levels.auto;
   if (level >= config.autoMaxLevel) {
     ui.autoUpgrade.disabled = true;
-    ui.autoUpgrade.textContent = "Dron: MAX, co " + roundTo2(getAutoInterval() / 1000) + " s";
+    ui.autoUpgrade.textContent =
+      "Dron: MAX, co " + roundTo2(getAutoInterval() / 1000) + " s";
     return;
   }
   const cost = calcUpgradeCost(config.autoBaseCost, level);
@@ -245,7 +247,11 @@ function renderSlots() {
       button.style.color = rarities[item.rarity].color;
       button.appendChild(makeEl("span", "eq-slot-stat", formatItemStat(item)));
     }
-    if (selected !== null && selected.source === "slot" && selected.slot === slot) {
+    if (
+      selected !== null &&
+      selected.source === "slot" &&
+      selected.slot === slot
+    ) {
       button.classList.add("eq-selected");
     }
     ui.eqSlots.appendChild(button);
@@ -269,7 +275,11 @@ function renderGrid() {
     button.setAttribute("aria-label", rarity.label + " " + item.name);
     button.appendChild(makeIcon(item.slot));
     button.appendChild(makeEl("span", "eq-level", item.level));
-    if (selected !== null && selected.source === "bag" && selected.id === item.id) {
+    if (
+      selected !== null &&
+      selected.source === "bag" &&
+      selected.id === item.id
+    ) {
       button.classList.add("eq-selected");
     }
     ui.eqGrid.appendChild(button);
@@ -297,7 +307,13 @@ function formatDiff(item) {
     className = "eq-worse";
   }
   return {
-    text: sign + diff + suffix + " " + statLabels[item.stat] + " względem założonego",
+    text:
+      sign +
+      diff +
+      suffix +
+      " " +
+      statLabels[item.stat] +
+      " względem założonego",
     className: className,
   };
 }
@@ -306,7 +322,8 @@ function renderDetail() {
   ui.eqDetail.replaceChildren();
   const item = getSelectedItem();
   if (item === null) {
-    const hint = eqNote !== "" ? eqNote : "Wybierz przedmiot, żeby zobaczyć szczegóły.";
+    const hint =
+      eqNote !== "" ? eqNote : "Wybierz przedmiot, żeby zobaczyć szczegóły.";
     ui.eqDetail.appendChild(makeEl("p", "eq-hint", hint));
     return;
   }
@@ -315,7 +332,11 @@ function renderDetail() {
   title.style.color = rarity.color;
   ui.eqDetail.appendChild(title);
   ui.eqDetail.appendChild(
-    makeEl("p", "eq-detail-meta", rarity.label + " | poziom " + item.level + " | " + slotNames[item.slot]),
+    makeEl(
+      "p",
+      "eq-detail-meta",
+      rarity.label + " | poziom " + item.level + " | " + slotNames[item.slot],
+    ),
   );
   ui.eqDetail.appendChild(makeEl("p", "eq-detail-stat", formatItemStat(item)));
 
@@ -349,4 +370,39 @@ function updateEquipmentPanel() {
   renderDetail();
   ui.eqCount.textContent =
     "Plecak: " + state.inventory.length + " / " + config.inventoryCapacity;
+}
+
+function formatDuration(seconds) {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  if (hours > 0) {
+    return hours + " h " + minutes + " min";
+  }
+  return minutes + " min";
+}
+
+function showOfflinePopup(seconds, reward, levelsGained) {
+  const used = Math.min(seconds, config.offlineMaxSeconds);
+  let text = "Nieobecność: " + formatDuration(used);
+  if (seconds > config.offlineMaxSeconds) {
+    text = text + " (limit " + formatDuration(config.offlineMaxSeconds) + ")";
+  }
+  if (reward === null) {
+    text =
+      text +
+      "\nBohater nie przetrwałby walki na tym etapie, więc dron nic nie zarobił. Wzmocnij bohatera.";
+  } else {
+    text =
+      text +
+      "\nDron zarobił:\n+" +
+      reward.gold +
+      " Geo-Points\n+" +
+      reward.xp +
+      " XP";
+    if (levelsGained > 0) {
+      text = text + "\nAwans: poziom " + state.level;
+    }
+  }
+  ui.offlineText.textContent = text;
+  ui.offlinePopup.classList.remove("komunikat-hidden");
 }

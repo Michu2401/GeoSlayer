@@ -24,7 +24,7 @@ function restartEnemyAttack() {
 }
 
 function enemyAttack() {
-  if (state.isCoolingDown || state.isDefeated) {
+  if (document.hidden || state.isCoolingDown || state.isDefeated) {
     return;
   }
   const damageTaken = roundTo2(state.enemyDmg * (1 - getReduction() / 100));
@@ -314,4 +314,30 @@ function togglePanel(panel) {
   if (panel === ui.eqPanel && willOpen) {
     ui.eqToggle.classList.remove("has-new");
   }
+}
+
+function checkOffline() {
+  const seconds = (Date.now() - state.lastPlayed) / 1000;
+  if (seconds < config.offlineMinSeconds) {
+    return;
+  }
+  if (state.levels.auto < 1) {
+    saveGame();
+    return;
+  }
+  const reward = calcOfflineReward(seconds);
+  if (reward === null) {
+    saveGame();
+    showOfflinePopup(seconds, null, 0);
+    return;
+  }
+  const levelBefore = state.level;
+  state.currency = state.currency + reward.gold;
+  state.xp = state.xp + reward.xp;
+  checkLevelUp();
+  updateCurrency();
+  updateXp();
+  updateShop();
+  saveGame();
+  showOfflinePopup(seconds, reward, state.level - levelBefore);
 }

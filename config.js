@@ -52,6 +52,10 @@ const config = {
   droneRadiusX: 62,
   droneRadiusY: 26,
   droneSpeed: 0.0018,
+  offlineMaxSeconds: 8 * 60 * 60,
+  offlineEfficiency: 0.5,
+  offlineMinSeconds: 60,
+  droneAttackTime: 530,
 };
 const maxReductionLevel = config.reductionCap / config.reductionStep;
 const maxSkillReduction = config.skillReductionCap / config.skillReductionStep;

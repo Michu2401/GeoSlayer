@@ -11,6 +11,7 @@ function buildSave() {
     dontShowAgain: state.dontShowAgain,
     inventory: state.inventory,
     equipped: state.equipped,
+    lastPlayed: state.lastPlayed,
   };
 }
 
@@ -18,6 +19,7 @@ function saveGame() {
   if (state.isResetting) {
     return;
   }
+  state.lastPlayed = Date.now();
   try {
     localStorage.setItem(config.saveKey, JSON.stringify(buildSave()));
   } catch (error) {
@@ -53,6 +55,7 @@ function loadGame() {
   state.level = Math.max(1, readNumber(data.level, 1));
   state.skillPoints = Math.max(0, readNumber(data.skillPoints, 0));
   state.dontShowAgain = data.dontShowAgain === true;
+  state.lastPlayed = readNumber(data.lastPlayed, Date.now());
 
   const levels = data.levels || {};
   const skills = data.skills || {};

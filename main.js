@@ -16,6 +16,7 @@ updateShop();
 updateXp();
 updateEquipmentPanel();
 updateDrone();
+checkOffline();
 ui.clickReceiver.addEventListener("click", () => {
   if (state.isCoolingDown || state.isDefeated) {
     return;
@@ -59,23 +60,34 @@ ui.okButton.addEventListener("click", () => {
 ui.dmgUpgrade.addEventListener("click", () => buyUpgrade("dmg"));
 ui.hpUpgrade.addEventListener("click", () => buyUpgrade("hp"));
 ui.reductionUpgrade.addEventListener("click", () => buyUpgrade("reduction"));
-ui.autoUpgrade.addEventListener("click", () => buyUpgrade("auto"))
+ui.autoUpgrade.addEventListener("click", () => buyUpgrade("auto"));
 ui.skillToggle.addEventListener("click", () => togglePanel(ui.skillPanel));
-ui.skillClose.addEventListener("click", () => ui.skillPanel.classList.remove("side-panel-open"));
+ui.skillClose.addEventListener("click", () =>
+  ui.skillPanel.classList.remove("side-panel-open"),
+);
 ui.skillBuy.addEventListener("click", buySkill);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") {
     saveGame();
+  } else {
+    checkOffline();
   }
 });
+ui.offlineOk.addEventListener("click", () => {
+  ui.offlinePopup.classList.add("komunikat-hidden");
+});
 ui.eqToggle.addEventListener("click", () => togglePanel(ui.eqPanel));
-ui.eqClose.addEventListener("click", () => ui.eqPanel.classList.remove("side-panel-open"));
+ui.eqClose.addEventListener("click", () =>
+  ui.eqPanel.classList.remove("side-panel-open"),
+);
 ui.eqPanel.addEventListener("click", (event) => {
   const target = event.target.closest("[data-action]");
   if (target === null) {
     return;
   }
-  handleEquipmentAction(target.dataset.action, target.dataset.id, target.dataset.slot);
+  handleEquipmentAction(
+    target.dataset.action,
+    target.dataset.id,
+    target.dataset.slot,
+  );
 });
-
-

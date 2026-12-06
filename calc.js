@@ -90,7 +90,6 @@ function pickRandom(list) {
   return list[Math.floor(randomBetween(0, list.length))];
 }
 
-
 function getSkillTotal() {
   return state.skills.dmg + state.skills.hp + state.skills.reduction;
 }
@@ -185,17 +184,61 @@ function getItemReduction() {
 
 function calcSellPrice(item) {
   return Math.floor(
-    calcReward(false, item.level) * config.sellFactor * rarities[item.rarity].mult,
+    calcReward(false, item.level) *
+      config.sellFactor *
+      rarities[item.rarity].mult,
   );
 }
 
-
 function getAutoInterval() {
   const level = Math.max(1, state.levels.auto);
-  const raw = config.autoBaseInterval * Math.pow(config.autoSpeedGrowth, level - 1);
+  const raw =
+    config.autoBaseInterval * Math.pow(config.autoSpeedGrowth, level - 1);
   return Math.round(Math.max(config.autoMinInterval, raw));
 }
 
 function getAutoDmg() {
   return roundTo2(getHeroDmg() * config.autoDmgFactor);
+}
+
+function calcIdleCycle(stage) {
+  const autoDmg = getAutoDmg();
+  if (state.levels.auto < 1 || autoDmg <= 0) {
+    return null;
+  }
+  const heroMaxHp = getHeroMaxHp();
+  const reduction = getReduction();
+  let time = 0;
+  let gold = 0;
+  let xp = 0;
+  let taken = 0;
+  for (let n = 1; n <= config.maxEnemyWave; n++) {
+    const boss = isBoss(n);
+    const hits = Math.ceil(calcEnemyMaxHp(stage, boss) / autoDmg);
+    const killMs = hits * (getAutoInterval() + config.droneAttackTime);
+    const attackMs = calcAttackInterval(stage, boss);
+    const perHit = roundTo2(calcEnemyDmg(stage, boss) * (1 - reduction / 100));
+    taken = taken + perHit * Math.floor(killMs / attackMs);
+    if (taken >= heroMaxHp) {
+      return null;
+    }
+    time = time + killMs + config.cooldownTime;
+    gold = gold + calcReward(boss, stage);
+    xp = xp + calcXpReward(boss, stage);
+  }
+  return { seconds: time / 1000, gold: gold, xp: xp };
+}
+
+function calcOfflineReward(seconds) {
+  const cycle = calcIdleCycle(state.stage);
+  if (cycle === null) {
+    return null;
+  }
+  const effective =
+    Math.min(seconds, config.offlineMaxSeconds) * config.offlineEfficiency;
+  const cycles = effective / cycle.seconds;
+  return {
+    gold: Math.floor(cycles * cycle.gold),
+    xp: Math.floor(cycles * cycle.xp),
+  };
 }

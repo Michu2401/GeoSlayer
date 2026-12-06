@@ -19,4 +19,5 @@ const state = {
   isResetting: false,
   inventory: [],
   equipped: { weapon: null, armor: null, amulet: null },
+  lastPlayed: Date.now(),
 };

@@ -38,3 +38,8 @@ function autoKill(ms) {
   config.enemyBaseDmg = 0;
   return setInterval(() => dealDamage(99999), ms);
 }
+
+function fakeAbsence(seconds) {
+  state.lastPlayed = Date.now() - seconds * 1000;
+  checkOffline();
+}
