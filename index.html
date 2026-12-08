@@ -59,28 +59,110 @@
     </div>
 
     <div class="arena">
+      <div class="sky" aria-hidden="true">
+        <div class="cloud-layer cloud-far"></div>
+        <div class="sky-extra"></div>
+        <div class="cloud-layer cloud-mid"></div>
+        <div class="cloud-layer cloud-near"></div>
+        <div class="sky-extra"></div>
+      </div>
+
       <div class="wave-stage-box">
         <p class="enemy-wave"></p>
         <p class="enemy-stage"></p>
       </div>
-      <div class="bar enemy-bar"></div>
-      <p class="enemy-name"></p>
-      <div class="enemy-wrap"><div class="enemy"></div></div>
-      <div class="hero-wrap">
-        <div class="hero">
-          <div class="liq-ghost"></div>
-          <div class="liq">
-            <div class="surface"></div>
-            <div class="surface s2"></div>
+
+      <div class="fighters">
+        <div class="fighter fighter-enemy">
+          <div class="bar enemy-bar"></div>
+          <p class="enemy-name"></p>
+          <div class="island island-enemy">
+            <div class="enemy-wrap"><div class="enemy"></div></div>
+            <svg class="platform" viewBox="0 -30 280 190" aria-hidden="true">
+              <polygon class="rock-a" points="20,24 44,46 80,96 34,62" />
+              <polygon
+                class="rock-b"
+                points="44,46 140,52 160,140 122,120 80,96"
+              />
+              <polygon
+                class="rock-c"
+                points="140,52 236,44 206,100 186,126 160,140"
+              />
+              <polygon class="rock-d" points="236,44 262,26 250,66 206,100" />
+              <polygon
+                class="rock-top"
+                points="20,24 70,6 140,0 214,8 262,26 236,44 140,52 44,46"
+              />
+              <polygon class="rock-light" points="70,6 140,0 128,16 84,20" />
+              <polygon
+                class="rock-detail"
+                points="170,28 180,22 192,30 176,36"
+              />
+              <polygon class="crystal-a" points="58,24 65,2 73,24" />
+              <polygon class="crystal-a-light" points="65,2 73,24 68,24" />
+              <polygon
+                class="rock-c"
+                points="206,134 218,126 226,138 212,144"
+              />
+              <polygon class="rock-b" points="64,128 72,120 84,130 70,136" />
+            </svg>
           </div>
         </div>
-        <div class="drone">
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-            <polygon points="12,2 22,21 12,16 2,21" fill="currentColor" />
-          </svg>
+
+        <div class="fighter fighter-hero">
+          <p class="hero-hp-text"></p>
+          <div class="island island-hero">
+            <div class="hero-wrap">
+              <div class="hero">
+                <div class="liq-ghost"></div>
+                <div class="liq">
+                  <div class="surface"></div>
+                  <div class="surface s2"></div>
+                </div>
+              </div>
+              <div class="drone">
+                <svg
+                  viewBox="0 0 24 24"
+                  width="22"
+                  height="22"
+                  aria-hidden="true"
+                >
+                  <polygon points="12,2 22,21 12,16 2,21" fill="currentColor" />
+                </svg>
+              </div>
+            </div>
+            <svg class="platform" viewBox="0 -30 280 190" aria-hidden="true">
+              <polygon class="rock-a" points="10,30 50,48 62,100 26,68" />
+              <polygon
+                class="rock-b"
+                points="50,48 140,54 140,158 108,118 62,100"
+              />
+              <polygon
+                class="rock-c"
+                points="140,54 232,46 214,108 168,124 140,158"
+              />
+              <polygon class="rock-d" points="232,46 270,30 252,74 214,108" />
+              <polygon
+                class="rock-top"
+                points="10,30 60,10 150,4 230,10 270,30 232,46 140,54 50,48"
+              />
+              <polygon class="rock-light" points="60,10 150,4 140,20 78,24" />
+              <polygon
+                class="rock-detail"
+                points="96,32 104,24 116,34 102,40"
+              />
+              <polygon class="crystal-b" points="196,28 203,4 211,28" />
+              <polygon class="crystal-b-light" points="203,4 211,28 206,28" />
+              <polygon class="rock-c" points="40,126 54,118 62,132 48,138" />
+              <polygon
+                class="rock-b"
+                points="214,138 224,128 236,140 222,146"
+              />
+            </svg>
+          </div>
         </div>
       </div>
-      <p class="hero-hp-text"></p>
+      <div class="fx-layer"></div>
     </div>
 
     <div class="upgrades">

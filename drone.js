@@ -34,15 +34,36 @@ function droneAttack() {
   }
   const heroBox = ui.hero.getBoundingClientRect();
   const enemyBox = ui.enemy.getBoundingClientRect();
-  const dx = enemyBox.left + enemyBox.width / 2 - (heroBox.left + heroBox.width / 2);
-  const dy = enemyBox.top + enemyBox.height / 2 - (heroBox.top + heroBox.height / 2);
+  const dx =
+    enemyBox.left + enemyBox.width / 2 - (heroBox.left + heroBox.width / 2);
+  const dy =
+    enemyBox.top + enemyBox.height / 2 - (heroBox.top + heroBox.height / 2);
   const aim = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
   const home = orbitPoint(droneAngle);
   gsap
-    .timeline({ onComplete: () => { droneBusy = false; } })
-    .to(ui.drone, { x: dx * 0.85, y: dy * 0.85, rotation: aim, duration: 0.18, ease: "power2.in" })
-    .call(() => dealDamage(getAutoDmg(), "auto"))
-    .to(ui.drone, { x: home.x, y: home.y, rotation: home.rotation, duration: 0.35, ease: "power2.out" });
+    .timeline({
+      onComplete: () => {
+        droneBusy = false;
+      },
+    })
+    .to(ui.drone, {
+      x: dx * 0.85,
+      y: dy * 0.85,
+      rotation: aim,
+      duration: 0.18,
+      ease: "power2.in",
+    })
+    .call(() => {
+      dealDamage(getAutoDmg(), "auto");
+      spawnDroneFx();
+    })
+    .to(ui.drone, {
+      x: home.x,
+      y: home.y,
+      rotation: home.rotation,
+      duration: 0.35,
+      ease: "power2.out",
+    });
 }
 
 function tick(now) {

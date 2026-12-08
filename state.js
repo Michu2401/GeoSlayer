@@ -20,4 +20,5 @@ const state = {
   inventory: [],
   equipped: { weapon: null, armor: null, amulet: null },
   lastPlayed: Date.now(),
+  enemyShape: "circle", enemyExits: [],
 };

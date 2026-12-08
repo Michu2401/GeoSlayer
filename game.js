@@ -27,6 +27,7 @@ function enemyAttack() {
   if (document.hidden || state.isCoolingDown || state.isDefeated) {
     return;
   }
+  playEnemyAttack();
   const damageTaken = roundTo2(state.enemyDmg * (1 - getReduction() / 100));
   state.heroHp = roundTo2(state.heroHp - damageTaken);
   state.heroHp = Math.max(0, state.heroHp);
@@ -118,7 +119,7 @@ function handleEnemyDefeated() {
   state.isCoolingDown = true;
   const boss = isBoss(state.enemyNumber);
   // Czas animacji wyjscia (0.45s w CSS) musi byc krotszy niz cooldownTime
-  ui.enemy.classList.add(pickRandom(enemyLooks.exits));
+  ui.enemy.classList.add(pickRandom(state.enemyExits));
   if (boss) {
     shakeScreen();
   }

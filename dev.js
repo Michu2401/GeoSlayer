@@ -43,3 +43,19 @@ function fakeAbsence(seconds) {
   state.lastPlayed = Date.now() - seconds * 1000;
   checkOffline();
 }
+function previewEnemy(shape, boss) {
+  applyEnemyLook(boss === true, shape);
+}
+
+function previewWorld(sky, grass, earth, extra) {
+  paintWorld({ sky: sky, grass: grass, earth: earth, extra: extra });
+}
+
+function previewTime(name) {
+  ui.clickReceiver.dataset.time = name;
+}
+
+function burstTest(kind) {
+  const arena = ui.clickReceiver.getBoundingClientRect();
+  spawnBurst(arena.width / 2, arena.height / 2, kind);
+}

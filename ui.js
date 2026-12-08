@@ -46,6 +46,9 @@ const ui = {
   offlinePopup: document.querySelector(".offline-popup"),
   offlineText: document.querySelector(".offline-text"),
   offlineOk: document.querySelector(".offline-ok"),
+  sky: document.querySelector(".sky"),
+  skyExtra: document.querySelector(".sky-extra"),
+  fxLayer: document.querySelector(".fx-layer"),
 };
 
 function mountBar(bar) {
@@ -78,6 +81,7 @@ function updateWaveNumber() {
 
 function updateStage() {
   ui.stageNumber.textContent = "Stage " + state.stage;
+  applyWorld();
 }
 
 function updateCurrency() {
@@ -405,4 +409,66 @@ function showOfflinePopup(seconds, reward, levelsGained) {
   }
   ui.offlineText.textContent = text;
   ui.offlinePopup.classList.remove("komunikat-hidden");
+}
+
+let worldStage = 0;
+let lastLook = { sky: -1, grass: -1, earth: -1, extra: -1 };
+
+function pickDifferent(count, last) {
+  let index = Math.floor(randomBetween(0, count));
+  if (index === last) {
+    index = (index + 1) % count;
+  }
+  return index;
+}
+
+function paintWorld(look) {
+  const sky = skies[look.sky];
+  const style = ui.clickReceiver.style;
+  style.setProperty("--sky-base", sky.upper);
+  style.setProperty(
+    "--sky",
+    "linear-gradient(" + sky.top + " 0%, " + sky.upper + " 38%, " + sky.lower + " 70%, " + sky.horizon + " 100%)",
+  );
+  style.setProperty("--sun", "radial-gradient(circle at 84% 8%, " + sky.sun + "cc, transparent 40%)");
+  style.setProperty("--cloud", sky.cloud);
+  style.setProperty("--grass", grasses[look.grass].color);
+  style.setProperty("--earth", earths[look.earth].color);
+  ui.skyExtra.className = "sky-extra extra-" + extras[look.extra].key;
+}
+
+function applyWorld() {
+  if (state.stage === worldStage) {
+    return;
+  }
+  const first = worldStage === 0;
+  worldStage = state.stage;
+  lastLook = {
+    sky: pickDifferent(skies.length, lastLook.sky),
+    grass: pickDifferent(grasses.length, lastLook.grass),
+    earth: pickDifferent(earths.length, lastLook.earth),
+    extra: pickDifferent(extras.length, lastLook.extra),
+  };
+  paintWorld(lastLook);
+  if (!first && !reduceMotion) {
+    gsap.fromTo(ui.sky, { opacity: 0.15 }, { opacity: 1, duration: 1.2, ease: "power1.out" });
+  }
+}
+
+function getTimeOfDay() {
+  const hour = new Date().getHours();
+  if (hour >= 6 && hour < 10) {
+    return "morning";
+  }
+  if (hour >= 10 && hour < 17) {
+    return "day";
+  }
+  if (hour >= 17 && hour < 21) {
+    return "evening";
+  }
+  return "night";
+}
+
+function applyTimeOfDay() {
+  ui.clickReceiver.dataset.time = getTimeOfDay();
 }

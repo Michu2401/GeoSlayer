@@ -95,7 +95,7 @@ function getSkillTotal() {
 }
 
 function calcSkillCost() {
-  return Math.floor(getSkillTotal() / config.skillCostEvery) + 1;
+  return config.skillCost;
 }
 
 function getNextSkill() {
@@ -242,3 +242,4 @@ function calcOfflineReward(seconds) {
     xp: Math.floor(cycles * cycle.xp),
   };
 }
+

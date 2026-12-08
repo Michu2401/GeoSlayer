@@ -17,11 +17,14 @@ updateXp();
 updateEquipmentPanel();
 updateDrone();
 checkOffline();
-ui.clickReceiver.addEventListener("click", () => {
+applyTimeOfDay();
+setInterval(applyTimeOfDay, 5 * 60 * 1000);
+ui.clickReceiver.addEventListener("click", (event) => {
   if (state.isCoolingDown || state.isDefeated) {
     return;
   }
   ui.hero.classList.add("hero-attack-animation");
+  spawnClickFx(event);
   dealDamage(getHeroDmg());
 });
 
@@ -48,6 +51,9 @@ ui.enemy.addEventListener("animationend", (event) => {
   if (event.animationName === "enemy-hit") {
     ui.enemy.classList.remove("enemy-hit");
   }
+  if (event.animationName === "react-attack") {
+    ui.enemy.classList.remove("enemy-attack");
+  }
 });
 
 ui.okButton.addEventListener("click", () => {
@@ -71,6 +77,7 @@ document.addEventListener("visibilitychange", () => {
     saveGame();
   } else {
     checkOffline();
+    applyTimeOfDay();
   }
 });
 ui.offlineOk.addEventListener("click", () => {

@@ -9,8 +9,8 @@
   --danger: #d0705f;
   --hp: #a6403f;
   --xp: #3e8e8a;
-  --liq: #7fb7cc;
-  --liq-deep: #5f9db5;
+  --liq: #f7c96b;
+  --liq-deep: #c78d45;
   --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='10' viewBox='0 0 80 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5Q20 0 40 5T80 5V10H0Z'/%3E%3C/svg%3E");
   --drone: #77ff00;
 }
@@ -195,12 +195,124 @@ body {
   flex: 1;
   min-height: 0;
   position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-evenly;
   padding: 12px;
+  background: var(--sky-base);
 }
+.arena > :not(.sky) {
+  position: relative;
+  z-index: 1;
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--sun), var(--sky);
+  box-shadow: inset 0 0 70px rgba(18, 28, 40, 0.35);
+}
+.cloud-layer {
+  --period: 1200px;
+  position: absolute;
+  left: 0;
+  width: calc(100% + var(--period));
+  background-repeat: repeat-x;
+  background-size: var(--period) 100%;
+  will-change: transform;
+  animation: flow 160s linear infinite;
+}
+.cloud-far {
+  --period: 1000px;
+  top: 7%;
+  height: 80px;
+  opacity: 0.55;
+  animation-duration: 240s;
+  background-image:
+    radial-gradient(ellipse 46px 12px at 120px 40px, #fff, transparent),
+    radial-gradient(ellipse 30px 12px at 150px 30px, #fff, transparent),
+    radial-gradient(ellipse 54px 13px at 520px 52px, #fff, transparent),
+    radial-gradient(ellipse 34px 12px at 560px 42px, #fff, transparent),
+    radial-gradient(ellipse 44px 11px at 860px 30px, #fff, transparent);
+}
+.cloud-mid {
+  --period: 1400px;
+  top: 20%;
+  height: 130px;
+  opacity: 0.75;
+  animation-duration: 150s;
+  background-image:
+    radial-gradient(ellipse 90px 22px at 200px 80px, #fff, transparent),
+    radial-gradient(ellipse 60px 24px at 240px 62px, #fff, transparent),
+    radial-gradient(ellipse 50px 20px at 160px 66px, #fff, transparent),
+    radial-gradient(ellipse 100px 24px at 700px 90px, #fff, transparent),
+    radial-gradient(ellipse 64px 26px at 740px 70px, #fff, transparent),
+    radial-gradient(ellipse 84px 20px at 1150px 60px, #fff, transparent),
+    radial-gradient(ellipse 56px 22px at 1180px 44px, #fff, transparent);
+}
+.cloud-near {
+  --period: 1800px;
+  top: 54%;
+  height: 200px;
+  opacity: 0.6;
+  animation-duration: 100s;
+  background-image:
+    radial-gradient(ellipse 170px 36px at 300px 120px, #fff, transparent),
+    radial-gradient(ellipse 110px 40px at 360px 90px, #fff, transparent),
+    radial-gradient(ellipse 180px 34px at 1000px 140px, #fff, transparent),
+    radial-gradient(ellipse 120px 38px at 1060px 108px, #fff, transparent),
+    radial-gradient(ellipse 150px 32px at 1500px 100px, #fff, transparent);
+}
+
+.fighters {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 8px;
+}
+.fighter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.fighter-enemy .enemy-bar {
+  width: min(340px, 80vw);
+}
+
+.island {
+  --plat-w: min(280px, 70vw, 28vh);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: bob 7s ease-in-out infinite;
+}
+.island-hero {
+  animation-duration: 8.5s;
+  animation-delay: -3s;
+}
+.platform {
+  display: block;
+  width: var(--plat-w);
+  height: auto;
+  margin-top: calc(var(--plat-w) * -0.2);
+  pointer-events: none;
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
 .wave-stage-box {
   display: flex;
   gap: 18px;
@@ -218,11 +330,15 @@ body {
 .enemy-bar {
   width: min(480px, 90%);
 }
-.enemy-name {
+.enemy-name,
+.hero-hp-text {
   margin: 0;
+  padding: 2px 12px;
   font-size: 13px;
   letter-spacing: 2px;
-  color: var(--muted);
+  color: var(--text);
+  background: rgba(18, 28, 40, 0.78);
+  border-radius: 999px;
 }
 .enemy-name.boss-name {
   color: var(--gold);
@@ -231,16 +347,18 @@ body {
 }
 .enemy-wrap {
   position: relative;
-  width: 200px;
-  height: 200px;
+  width: min(200px, 24vh);
+  height: min(200px, 24vh);
   display: grid;
-  place-items: center;
+  place-items: end center;
+  z-index: 1;
 }
 .enemy svg {
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
+  filter: drop-shadow(0 0 5px var(--glow, transparen));
 }
 .enemy.boss svg {
   filter: drop-shadow(0 0 8px var(--gold));
@@ -340,6 +458,7 @@ body {
   position: relative;
   width: 80px;
   height: 80px;
+  z-index: 1;
 }
 .hero {
   position: relative;
@@ -418,11 +537,6 @@ body {
   opacity: 0.16;
   animation-duration: 4s;
   animation-direction: reverse;
-}
-.hero-hp-text {
-  margin: 0;
-  font-size: 12px;
-  color: var(--muted);
 }
 
 @keyframes hero-attack {
@@ -785,7 +899,14 @@ body {
   .surface,
   .liq::before,
   .liq::after,
-  .skill-node-next .skill-icon {
+  .fx-wave-a,
+  .fx-wave-b,
+  .fx-bubble,
+  .aura,
+  .boss-orbit,
+  .sky-extra,
+  .extra-shooting::before,
+  .extra-shooting::after .skill-node-next .skill-icon {
     animation: none;
   }
 }
@@ -946,4 +1067,548 @@ body {
 .pop.auto {
   font-size: 15px;
   color: var(--drone);
+}
+
+.hero-hp-text {
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.enemy-name.boss-name {
+  color: var(--gold);
+  letter-spacing: 4px;
+  font-weight: 700;
+}
+
+.pop {
+  text-shadow: 0 1px 3px rgba(18, 28, 40, 0.9);
+}
+.drone {
+  filter: drop-shadow(0 1px 2px rgba(18, 28, 40, 0.55));
+}
+.drone polygon {
+  stroke: #1b5560;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.enemy {
+  max-width: 100%;
+  max-height: 100%;
+}
+.react,
+.body {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.idle-squish {
+  animation: idle-squish 1.2s ease-in-out infinite alternate;
+}
+@keyframes idle-squish {
+  from {
+    transform: scale(0.97, 1.04);
+  }
+  to {
+    transform: scale(1.06, 0.92);
+  }
+}
+.idle-twitch {
+  animation: idle-twitch 3s ease-in-out infinite;
+}
+@keyframes idle-twitch {
+  0%,
+  72%,
+  100% {
+    transform: rotate(0);
+  }
+  78% {
+    transform: rotate(5deg);
+  }
+  84% {
+    transform: rotate(-5deg);
+  }
+  90% {
+    transform: rotate(3deg);
+  }
+}
+.idle-heavy {
+  animation: idle-heavy 3.4s ease-in-out infinite alternate;
+}
+@keyframes idle-heavy {
+  from {
+    transform: scale(1, 1);
+  }
+  to {
+    transform: scale(1.02, 0.96);
+  }
+}
+.idle-float {
+  animation: idle-float 3.2s ease-in-out infinite alternate;
+}
+@keyframes idle-float {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes part-bob {
+  from {
+    transform: translateY(-3px);
+  }
+  to {
+    transform: translateY(3px);
+  }
+}
+@keyframes part-pulse {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.18);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.enemy-hit .react {
+  animation: react-hit 0.2s ease-out;
+}
+.enemy-attack .react {
+  animation: react-attack 0.35s ease-in-out;
+}
+@keyframes react-hit {
+  40% {
+    transform: scale(1.1, 0.88);
+  }
+}
+@keyframes react-attack {
+  40% {
+    transform: translateY(26px) scale(1.08, 1.08);
+  }
+}
+
+.out-splat {
+  transform-origin: 50% 100%;
+  animation: out-splat 0.45s ease-in both;
+}
+.out-shatter {
+  animation: out-shatter 0.45s ease-in both;
+}
+.out-crash {
+  transform-origin: 50% 100%;
+  animation: out-crash 0.45s ease-in both;
+}
+.out-burst {
+  animation: out-burst 0.45s ease-out both;
+}
+@keyframes out-splat {
+  to {
+    transform: translateY(20px) scale(1.5, 0.15);
+    opacity: 0;
+  }
+}
+@keyframes out-shatter {
+  to {
+    transform: rotate(160deg) scale(0.1);
+    opacity: 0;
+  }
+}
+@keyframes out-crash {
+  40% {
+    transform: translateY(14px) scale(1.12, 0.86);
+  }
+  to {
+    transform: translateY(40px) scale(0.9, 0.2);
+    opacity: 0;
+  }
+}
+@keyframes out-burst {
+  to {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+.fx-wave-a {
+  animation: fx-flow 2.6s linear infinite;
+}
+.fx-wave-b {
+  animation: fx-flow 4s linear infinite reverse;
+}
+@keyframes fx-flow {
+  to {
+    transform: translateX(-40px);
+  }
+}
+.fx-bubble {
+  fill: #fff;
+  fill-opacity: 0.55;
+  animation: fx-bubble 3.4s ease-in infinite;
+}
+@keyframes fx-bubble {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-38px);
+    opacity: 0;
+  }
+}
+.aura {
+  animation: aura 1.6s ease-in-out infinite alternate;
+}
+@keyframes aura {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+.boss-orbit {
+  transform-box: view-box;
+  transform-origin: 50px 50px;
+  animation: spin 9s linear infinite;
+}
+
+.arena {
+  --sky-base: #8ed8f5;
+  --sky: linear-gradient(#64bceb 0%, #8ed8f5 38%, #a7e6e0 70%, #fff0ce 100%);
+  --sun: radial-gradient(circle at 84% 8%, #fff0cecc, transparent 40%);
+  --cloud: #ffffff;
+  --grass: #9dbd91;
+  --earth: #827d91;
+  --rock-top: var(--grass);
+  --rock-light: color-mix(in srgb, var(--grass), white 38%);
+  --rock-a: color-mix(in srgb, var(--earth), white 14%);
+  --rock-b: var(--earth);
+  --rock-c: color-mix(in srgb, var(--earth), black 32%);
+  --rock-d: color-mix(in srgb, var(--earth), black 55%);
+  --rock-detail: color-mix(in srgb, var(--earth), white 48%);
+  --tint: transparent;
+}
+.rock-top {
+  fill: var(--rock-top);
+}
+.rock-light {
+  fill: var(--rock-light);
+}
+.rock-a {
+  fill: var(--rock-a);
+}
+.rock-b {
+  fill: var(--rock-b);
+}
+.rock-c {
+  fill: var(--rock-c);
+}
+.rock-d {
+  fill: var(--rock-d);
+}
+.rock-detail {
+  fill: var(--rock-detail);
+}
+.crystal-a {
+  fill: #a88ae8;
+}
+.crystal-a-light {
+  fill: #d3c2f5;
+}
+.crystal-b {
+  fill: #65e6e0;
+}
+.crystal-b-light {
+  fill: #b4f3ef;
+}
+
+.sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--tint);
+}
+.arena[data-time="morning"] {
+  --tint: rgba(255, 186, 140, 0.16);
+}
+.arena[data-time="evening"] {
+  --tint: rgba(255, 110, 60, 0.22);
+}
+.arena[data-time="night"] {
+  --tint: rgba(10, 20, 70, 0.34);
+}
+
+.sky-extra {
+  --tw: 300px;
+  --th: 200px;
+  --sx: 0px;
+  --sy: 0px;
+  --ex: 0px;
+  --ey: 0px;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% + var(--tw));
+  height: calc(100% + var(--th));
+  background-repeat: repeat;
+  background-size: var(--tw) var(--th);
+  will-change: transform;
+  animation: drift 30s linear infinite;
+}
+@keyframes drift {
+  from {
+    transform: translate(var(--sx), var(--sy));
+  }
+  to {
+    transform: translate(var(--ex), var(--ey));
+  }
+}
+
+.extra-stars {
+  --tw: 260px;
+  --th: 180px;
+  width: 100%;
+  height: 100%;
+  animation: twinkle 4s ease-in-out infinite alternate;
+  background-image:
+    radial-gradient(1.4px 1.4px at 30px 40px, #fff, transparent),
+    radial-gradient(1px 1px at 120px 90px, #fff, transparent),
+    radial-gradient(1.6px 1.6px at 200px 30px, #fff, transparent),
+    radial-gradient(1px 1px at 70px 140px, #fff, transparent),
+    radial-gradient(1.4px 1.4px at 230px 120px, #fff, transparent);
+}
+@keyframes twinkle {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.extra-birds {
+  --tw: 760px;
+  --th: 320px;
+  --ex: calc(-1 * var(--tw));
+  opacity: 0.6;
+  animation-duration: 90s;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='320'%3E%3Cg fill='none' stroke='%23223' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M90 70q10-10 20 0q10-10 20 0'/%3E%3Cpath d='M430 130q8-8 16 0q8-8 16 0'/%3E%3Cpath d='M610 50q7-7 14 0q7-7 14 0'/%3E%3C/g%3E%3C/svg%3E");
+}
+.extra-rocks {
+  --tw: 640px;
+  --th: 320px;
+  --ex: calc(-1 * var(--tw));
+  opacity: 0.55;
+  animation-duration: 140s;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='320'%3E%3Cg fill='%23827d91'%3E%3Cpolygon points='60,200 82,188 100,200 92,216 70,218'/%3E%3Cpolygon points='330,90 346,82 360,92 352,104 338,104'/%3E%3Cpolygon points='520,240 540,230 558,242 548,256 530,256'/%3E%3C/g%3E%3C/svg%3E");
+}
+.extra-fireflies {
+  --tw: 320px;
+  --th: 240px;
+  --ex: calc(-1 * var(--tw));
+  --ey: calc(-1 * var(--th));
+  animation-duration: 70s;
+  background-image:
+    radial-gradient(
+      7px 7px at 60px 80px,
+      rgba(245, 255, 150, 0.95),
+      transparent
+    ),
+    radial-gradient(
+      6px 6px at 150px 190px,
+      rgba(245, 255, 150, 0.9),
+      transparent
+    ),
+    radial-gradient(
+      8px 8px at 240px 60px,
+      rgba(245, 255, 150, 0.95),
+      transparent
+    ),
+    radial-gradient(
+      6px 6px at 280px 160px,
+      rgba(245, 255, 150, 0.85),
+      transparent
+    ),
+    radial-gradient(
+      7px 7px at 20px 200px,
+      rgba(245, 255, 150, 0.9),
+      transparent
+    );
+}
+.extra-rays {
+  width: 100%;
+  height: 100%;
+  background: repeating-conic-gradient(
+    from 195deg at 84% -8%,
+    rgba(255, 255, 255, 0.16) 0 5deg,
+    transparent 5deg 17deg
+  );
+  animation: rays 12s ease-in-out infinite alternate;
+}
+@keyframes rays {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.extra-shooting {
+  width: 100%;
+  height: 100%;
+  animation: none;
+}
+.extra-shooting::before,
+.extra-shooting::after {
+  content: "";
+  position: absolute;
+  left: 100%;
+  width: 110px;
+  height: 2px;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, #fff);
+  animation: shoot 11s ease-in infinite;
+}
+.extra-shooting::before {
+  top: 14%;
+}
+.extra-shooting::after {
+  top: 30%;
+  animation-delay: -6s;
+}
+@keyframes shoot {
+  0%,
+  78% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(-22deg);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-130vw, 52vh) rotate(-22deg);
+  }
+}
+.extra-petals {
+  --tw: 260px;
+  --th: 200px;
+  --sy: calc(-1 * var(--th));
+  --ex: calc(-1 * var(--tw));
+  animation-duration: 26s;
+  background-image:
+    radial-gradient(ellipse 4px 2px at 40px 30px, #ffc0d9, transparent),
+    radial-gradient(ellipse 5px 2.5px at 130px 90px, #fff, transparent),
+    radial-gradient(ellipse 4px 2px at 210px 40px, #ffc0d9, transparent),
+    radial-gradient(ellipse 5px 2.5px at 80px 160px, #ffd6e6, transparent),
+    radial-gradient(ellipse 4px 2px at 220px 150px, #fff, transparent);
+}
+.extra-bubbles {
+  --tw: 240px;
+  --th: 200px;
+  --ey: calc(-1 * var(--th));
+  animation-duration: 20s;
+  background-image:
+    radial-gradient(
+      circle 7px at 50px 60px,
+      transparent 62%,
+      rgba(255, 255, 255, 0.65) 66%,
+      transparent 74%
+    ),
+    radial-gradient(
+      circle 5px at 150px 120px,
+      transparent 62%,
+      rgba(255, 255, 255, 0.65) 66%,
+      transparent 74%
+    ),
+    radial-gradient(
+      circle 9px at 200px 40px,
+      transparent 62%,
+      rgba(255, 255, 255, 0.65) 66%,
+      transparent 74%
+    ),
+    radial-gradient(
+      circle 6px at 90px 170px,
+      transparent 62%,
+      rgba(255, 255, 255, 0.65) 66%,
+      transparent 74%
+    );
+}
+.extra-embers {
+  --tw: 260px;
+  --th: 200px;
+  --ey: calc(-1 * var(--th));
+  animation-duration: 12s;
+  background-image:
+    radial-gradient(3px 3px at 40px 50px, #ffb347, transparent),
+    radial-gradient(2.5px 2.5px at 120px 140px, #ff8a3c, transparent),
+    radial-gradient(3px 3px at 200px 80px, #ffd27a, transparent),
+    radial-gradient(2.5px 2.5px at 230px 170px, #ffb347, transparent),
+    radial-gradient(2px 2px at 80px 20px, #ff8a3c, transparent);
+}
+.extra-snow {
+  --tw: 220px;
+  --th: 180px;
+  --sy: calc(-1 * var(--th));
+  animation-duration: 18s;
+  background-image:
+    radial-gradient(2.4px 2.4px at 30px 30px, #fff, transparent),
+    radial-gradient(2px 2px at 110px 80px, #fff, transparent),
+    radial-gradient(3px 3px at 170px 20px, #fff, transparent),
+    radial-gradient(2px 2px at 60px 130px, #fff, transparent),
+    radial-gradient(2.6px 2.6px at 190px 150px, #fff, transparent);
+}
+
+.arena > .fx-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  overflow: hidden;
+  pointer-events: none;
+}
+.particle {
+  position: absolute;
+  pointer-events: none;
+  background: currentColor;
+  animation: particle 0.5s ease-out forwards;
+}
+.particle.shard-tri {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.particle.ring {
+  width: 30px;
+  height: 30px;
+  background: transparent;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  animation: ring 0.45s ease-out forwards;
+}
+@keyframes particle {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+  to {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy)))
+      scale(0.2) rotate(var(--rot));
+  }
+}
+@keyframes ring {
+  from {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.7);
+  }
 }
