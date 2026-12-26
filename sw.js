@@ -1,4 +1,4 @@
-const CACHE_NAME = "geoslayer-v1";
+const CACHE_NAME = "geoslayer-v1.01";
 
 const ASSETS = [
   "./",

@@ -12,7 +12,7 @@ const config = {
   enemyReward: 2,
   dmgBaseUpgradeCost: 10,
   costGrowth: 1.1,
-  dmgUpgradeBonus: 10,
+  dmgUpgradeBonus: 5,
   hpBaseUpgradeCost: 10,
   hpUpgradeBonus: 10,
   reductionStep: 1.5,
